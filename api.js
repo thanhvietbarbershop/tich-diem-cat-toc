@@ -122,11 +122,27 @@ async function goiAPIDemo(action, data = {}) {
       const qr = db.qr.find((r) => r.token === token && r.date === today && r.active === 'active');
       if (!qr) return { ok: false, msg: 'Mã QR hết hạn. Hôm nay quét mã mới ở quầy nhé.' };
 
-      const cu = db.pending.find((p) => p.sdt === sdt && p.ngay === today);
-      if (cu) {
-        if (cu.trang_thai === 'cho_xac_nhan') return { ok: false, msg: 'Đang chờ xác nhận. Không cần gửi lại.' };
-        if (cu.trang_thai === 'da_xac_nhan') return { ok: false, msg: 'Hôm nay bạn đã tích điểm rồi.' };
-        return { ok: false, msg: 'Yêu cầu hôm nay bị từ chối. Mai quay lại nhé.' };
+      // transactions là nguồn đúng: khách đã có điểm hôm nay thì báo ngay
+      const daCoDiem = db.tx.find((t) => t.sdt === sdt && t.ngay === today);
+      const ketQuaDaTich = (tx) => {
+        const u = db.users.find((x) => x.sdt === sdt);
+        return {
+          ok: false, ma: 'DA_TICH',
+          diem_tong: u ? Number(u.diem_tong) || 0 : 0,
+          ten: u ? u.ten : '',
+          luc: tx ? tx.gio : '',
+          msg: 'Hôm nay bạn đã tích điểm rồi. Mỗi ngày một điểm, mai quay lại nhé.',
+        };
+      };
+      if (daCoDiem) return ketQuaDaTich(daCoDiem);
+
+      const homNay = db.pending.filter((p) => p.sdt === sdt && p.ngay === today);
+      if (homNay.length) {
+        if (homNay.some((p) => p.trang_thai === 'da_xac_nhan')) return ketQuaDaTich(null);
+        if (homNay.some((p) => p.trang_thai === 'cho_xac_nhan')) {
+          return { ok: false, ma: 'DANG_CHO', msg: 'Yêu cầu hôm nay đã gửi rồi, đang chờ chủ tiệm xác nhận.' };
+        }
+        return { ok: false, ma: 'BI_TU_CHOI', msg: 'Yêu cầu hôm nay chưa được duyệt. Mai quay lại tích điểm nhé.' };
       }
 
       const id = 'p' + Date.now();

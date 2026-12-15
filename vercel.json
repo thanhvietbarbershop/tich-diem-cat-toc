@@ -2,6 +2,11 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "cleanUrls": false,
   "trailingSlash": false,
+  "rewrites": [
+    { "source": "/(admin|quantri|chu)/?", "destination": "/admin.html" },
+    { "source": "/(lichsu|xem)/?", "destination": "/lichsu.html" },
+    { "source": "/(diem|qr)/?", "destination": "/index.html" }
+  ],
   "headers": [
     {
       "source": "/qrcode.min.js",

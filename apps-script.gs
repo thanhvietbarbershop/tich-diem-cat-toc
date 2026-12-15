@@ -309,16 +309,27 @@ function taoPending_(body) {
 
   if (!qrHopLe) return { ok: false, msg: 'Mã QR hết hạn. Hôm nay quét mã mới ở quầy nhé.' };
 
-  // Mỗi SĐT chỉ 1 yêu cầu/ngày
-  const cu = docBang_(TAB_PENDING).filter(function (r) {
+  // KHÔNG tin mỗi bảng pending: pending có thể còn dòng cũ (bị từ chối,
+  // hoặc nhiều dòng/ngày). Bảng transactions mới là nơi ghi điểm thật.
+  const daCoDiem = docBang_(TAB_TX).filter(function (r) {
     return sdtCuaO_(r.sdt) === sdt && ngayCuaO_(r.ngay) === today;
-  })[0];
+  });
+  if (daCoDiem.length) return ketQuaDaTich_(sdt, daCoDiem[daCoDiem.length - 1]);
 
-  if (cu) {
-    const trangThai = String(cu.trang_thai);
-    if (trangThai === 'cho_xac_nhan') return { ok: false, msg: 'Đang chờ xác nhận. Không cần gửi lại.' };
-    if (trangThai === 'da_xac_nhan')  return { ok: false, msg: 'Hôm nay bạn đã tích điểm rồi.' };
-    return { ok: false, msg: 'Yêu cầu hôm nay bị từ chối. Mai quay lại nhé.' };
+  // Xét TẤT CẢ yêu cầu hôm nay của SĐT này, ưu tiên đã xác nhận > đang chờ > bị từ chối
+  const yeuCau = docBang_(TAB_PENDING).filter(function (r) {
+    return sdtCuaO_(r.sdt) === sdt && ngayCuaO_(r.ngay) === today;
+  });
+  if (yeuCau.length) {
+    const trangThai = yeuCau.map(function (r) { return String(r.trang_thai); });
+    const dongXacNhan = yeuCau.filter(function (r) {
+      return String(r.trang_thai) === 'da_xac_nhan';
+    })[0];
+    if (dongXacNhan) return ketQuaDaTich_(sdt, null);
+    if (trangThai.indexOf('cho_xac_nhan') >= 0) {
+      return { ok: false, ma: 'DANG_CHO', msg: 'Yêu cầu hôm nay đã gửi rồi, đang chờ chủ tiệm xác nhận.' };
+    }
+    return { ok: false, ma: 'BI_TU_CHOI', msg: 'Yêu cầu hôm nay chưa được duyệt. Mai quay lại tích điểm nhé.' };
   }
 
   // Tạo pending mới
@@ -333,7 +344,23 @@ function taoPending_(body) {
     trang_thai: 'cho_xac_nhan',
   });
 
-  return { ok: true, id: id, msg: 'Đã gửi yêu cầu, chờ chủ tiệm xác nhận' };
+  return { ok: true, ma: 'OK', id: id, msg: 'Đã gửi yêu cầu, chờ chủ tiệm xác nhận' };
+}
+
+// Trạng thái "hôm nay đã có điểm" — trả kèm điểm hiện có để web hiện đúng
+function ketQuaDaTich_(sdt, dongTx) {
+  const u = docBang_(TAB_USERS).filter(function (r) {
+    return sdtCuaO_(r.sdt) === sdt;
+  })[0];
+
+  return {
+    ok: false,
+    ma: 'DA_TICH',
+    diem_tong: u ? (Number(u.diem_tong) || 0) : 0,
+    ten: u ? String(u.ten) : '',
+    luc: dongTx ? gioCuaO_(dongTx.gio) : '',
+    msg: 'Hôm nay bạn đã tích điểm rồi. Mỗi ngày một điểm, mai quay lại nhé.',
+  };
 }
 
 // 3. xacNhan — admin duyệt, +1 điểm

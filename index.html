@@ -881,6 +881,31 @@ $('form-tich').addEventListener('submit', async (ev) => {
       hienKetQua('ok', 'Đã gửi yêu cầu',
         'Đưa điện thoại cho chủ tiệm bấm xác nhận là có điểm.',
         { 'Số điện thoại': dinhDangSDT(sdt), 'Tên': ten, 'Trạng thái': 'Chờ chủ tiệm xác nhận' });
+    } else if (kq.ma === 'DA_TICH') {
+      // Hôm nay đã có điểm — báo rõ, không để khách tưởng vừa tích được
+      localStorage.setItem('khach_sdt', sdt);
+      sdtVuaGui = sdt;
+      $('btn-xem-lich-su').classList.remove('hidden');
+
+      const info = {
+        'Số điện thoại': dinhDangSDT(sdt),
+        'Tên': kq.ten || ten,
+        'Điểm hiện có': String(kq.diem_tong || 0),
+      };
+      if (kq.luc) info['Ghi nhận lúc'] = kq.luc;
+
+      hienKetQua('ok', 'Hôm nay đã tích điểm rồi',
+        kq.msg || 'Mỗi ngày một điểm, mai quay lại nhé.', info);
+    } else if (kq.ma === 'DANG_CHO') {
+      $('btn-xem-lich-su').classList.remove('hidden');
+      hienKetQua('wait', 'Đang chờ chủ tiệm xác nhận',
+        kq.msg || 'Yêu cầu hôm nay đã gửi rồi, không cần gửi lại.',
+        { 'Số điện thoại': dinhDangSDT(sdt), 'Tên': ten });
+    } else if (kq.ma === 'BI_TU_CHOI') {
+      $('btn-xem-lich-su').classList.add('hidden');
+      hienKetQua('bad', 'Hôm nay chưa được duyệt',
+        kq.msg || 'Yêu cầu hôm nay chưa được duyệt. Mai quay lại tích điểm nhé.',
+        { 'Số điện thoại': dinhDangSDT(sdt), 'Tên': ten });
     } else {
       $('btn-xem-lich-su').classList.add('hidden');
       hienKetQua('bad', 'Chưa tích được điểm', kq.msg || 'Có lỗi xảy ra, thử lại giúp tiệm nhé.');
