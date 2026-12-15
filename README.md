@@ -181,9 +181,15 @@ Yêu cầu: repo phải **Public** (bản free). Code không có gì để giấ
 
 Link đang chạy:
 ```
-https://barbershopthanhviet.vercel.app/
-https://barbershopthanhviet.vercel.app/admin.html
+Khách:  https://barbershopthanhviet.vercel.app/
+Chủ tiệm (ngắn): https://barbershopthanhviet.vercel.app/admin
+                 https://barbershopthanhviet.vercel.app/quantri
+                 https://barbershopthanhviet.vercel.app/chu
 ```
+
+Cả ba link ngắn đều mở `admin.html` — đặt ở `vercel.json` mục `rewrites`, đổi tên bao nhiêu cũng được miễn trỏ về `/admin.html`. Có thêm `/lichsu` (mở `lichsu.html`) và `/diem` (mở `index.html`).
+
+Lưu ý: `rewrites` không được dùng regex nhóm `(a|b)` kèm `/?` — Vercel build lỗi và web giữ nguyên bản cũ. Viết mỗi đường một dòng.
 
 Vercel tự build lại mỗi lần `git push origin main`. Domain cũ `tich-diem-cat-toc.vercel.app` vẫn trỏ cùng project — dùng cái nào cũng được.
 
@@ -289,6 +295,9 @@ Tiệm trên ~200 khách/ngày thì chuyển sang Firebase Firestore — fronten
 | Lịch sử trống dù vừa cắt | Pending chưa được xác nhận | Vào `admin.html` bấm **Xác nhận** |
 | Lịch sử thiếu ngày cũ | Cột `ngay` bị Sheet đổi sang `15/12/2026` | Set cột `ngay` về **Plain text** |
 | Sửa code mà web không đổi | Chưa deploy version mới | Deploy → Manage deployments → New version |
+| Khách đã có điểm mà quét lại vẫn tạo yêu cầu mới | Bản cũ chỉ xét bảng `pending`, không xét `transactions` | Bản v7 đã lấy `transactions` làm nguồn đúng: trùng SĐT + hôm nay là báo "Hôm nay đã tích điểm rồi" kèm điểm hiện có |
+| Khách báo "hôm nay bị từ chối" dù chưa ai từ chối | Có dòng pending cũ trong ngày với `trang_thai` lạ | Bản v7 xét **tất cả** dòng pending trong ngày, ưu tiên `da_xac_nhan` > `cho_xac_nhan` > `bi_tu_choi` |
+| Link `/admin` trả 404 | `rewrites` trong `vercel.json` sai cú pháp | Mỗi đường một dòng, đừng dùng nhóm `(a|b)` kèm `/?` |
 
 ---
 
