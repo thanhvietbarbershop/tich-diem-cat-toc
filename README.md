@@ -140,36 +140,55 @@ Dán xong là hết DEMO, dùng Google Sheets thật.
 
 ---
 
-## 6. Đưa lên GitHub + Vercel
+## 6. Đưa lên GitHub + host web
 
-### 6.1. Đẩy code lên GitHub
+### 6.1. Tạo repo trống
 
-```bash
+<https://github.com/new> → **Repository name**: `tich-diem-cat-toc` → **KHÔNG tick** "Add a README file" → **Create repository**.
+
+### 6.2. Đẩy code lên
+
+```powershell
 cd "E:\10crack\OJBS-OPENCODESEX\web cat toc"
-git init
-git add .
-git commit -m "web tich diem cat toc v1.1"
-git branch -M main
-git remote add origin https://github.com/<user>/<repo>.git
-git push -u origin main
+.\deploy.ps1 https://github.com/thanhvietbarbershop/tich-diem-cat-toc.git
 ```
 
-Repo này là **site tĩnh**: không cần GitHub Actions, không cần build, đẩy lên là xong.
-`.gitignore` đã chặn file rác; `apps-script.gs` up lên thoải mái vì nó không chứa mật khẩu thật (nhớ đừng commit bản đã điền `SHEET_ID` + `TOKEN_ADMIN` — nếu lỡ commit thì đổi `TOKEN_ADMIN` và deploy version mới).
+Lần đầu Git mở cửa sổ đăng nhập GitHub → **Sign in with your browser**. Sau đó Git nhớ phiên, các lần push sau không hỏi nữa.
 
-### 6.2. Vercel
+Repo này là **site tĩnh**: không cần GitHub Actions, không cần build, đẩy lên là xong.
+`.gitignore` đã chặn file rác; `apps-script.gs` up lên thoải mái vì nó không chứa `TOKEN_ADMIN` thật.
+
+### 6.3. Bật web — chọn một trong hai
+
+**Cách A: GitHub Pages** (khuyến nghị — một tài khoản, không đăng ký thêm)
+
+1. Vào repo → **Settings** → **Pages**
+2. Source: **Deploy from a branch**
+3. Branch: **main** · Folder: **/ (root)** → **Save**
+4. Chờ ~60 giây, link hiện ở đầu trang:
+   ```
+   https://thanhvietbarbershop.github.io/tich-diem-cat-toc/
+   ```
+
+Yêu cầu: repo phải **Public** (bản free). Code không có gì để giấu — `TOKEN_ADMIN` chỉ nằm trong Apps Script.
+
+**Cách B: Vercel** (dùng được repo private)
+
 1. <https://vercel.com> → **Add New → Project** → chọn repo
 2. Framework Preset: **Other** · Build Command: để trống · Output Directory: để trống
 3. **Deploy** → nhận `https://ten-web.vercel.app`
 
-Sau khi có link:
-1. Mở `https://ten-web.vercel.app/admin.html`
-2. Ô **Địa chỉ web khách** điền `https://ten-web.vercel.app/` (tự lưu)
+### 6.4. Nối link vào trang quản trị
+
+1. Mở `https://<link-cua-ban>/admin.html`
+2. Ô **Địa chỉ web khách** điền link vừa có, ví dụ `https://thanhvietbarbershop.github.io/tich-diem-cat-toc/` (tự lưu)
 3. Bấm **Tạo mã QR hôm nay** → **Phóng to QR** → đưa màn hình cho khách quét
 
-Nếu ô địa chỉ vẫn là `localhost` / `192.168.x.x`, web hiện cảnh báo đỏ ngay dưới mã: điện thoại khách sẽ không mở được.
+Nếu ô địa chỉ vẫn là `localhost` / `192.168.x.x`, web hiện cảnh báo đỏ ngay dưới mã: điện thoại khách sẽ không mở được địa chỉ nội bộ.
 
-`vercel.json` chỉ đặt cache: thư viện QR cache 7 ngày, HTML và `api.js` không cache — sửa code là thấy ngay.
+Ba trang dùng đường dẫn **tương đối** nên chạy đúng cả ở gốc domain lẫn dưới thư mục con `/tich-diem-cat-toc/` — không phải sửa gì khi đổi chỗ host.
+
+`vercel.json` (chỉ Vercel đọc) đặt cache: thư viện QR cache 7 ngày, HTML và `api.js` không cache — sửa code là thấy ngay. GitHub Pages bỏ qua file này, không ảnh hưởng.
 
 ---
 

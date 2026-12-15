@@ -2,7 +2,7 @@
 # deploy.ps1 — đẩy code lên GitHub bằng 1 lệnh
 #
 # Cách dùng (chạy trong PowerShell tại thư mục này):
-#   .\deploy.ps1 https://github.com/<user>/<repo>.git
+#   .\deploy.ps1 https://github.com/thanhvietbarbershop/tich-diem-cat-toc.git
 #
 # Tạo repo trống trên github.com trước (KHÔNG tick "Add a README"),
 # rồi chạy lệnh trên. Lần đầu Git sẽ hỏi đăng nhập GitHub.
