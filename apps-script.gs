@@ -126,7 +126,8 @@ function sheet_(name) {
 
 // Cột ngày/giờ/SĐT phải là Văn bản thuần. Để mặc định, Sheets đổi
 // '2026-12-15' thành kiểu Date và 0999999999 thành số 999999999.
-function apDungVanBan_(sh, name) {
+// hang = 0 -> toàn bộ cột; hang = n -> chỉ dòng n.
+function apDungVanBan_(sh, name, hang) {
   const cotVanBan = {
     users:        ['sdt', 'ngay_dang_ky'],
     daily_qr:     ['date'],
@@ -134,8 +135,12 @@ function apDungVanBan_(sh, name) {
     transactions: ['sdt', 'ngay', 'gio'],
   }[name] || [];
   cotVanBan.forEach(function (c) {
-    sh.getRange(1, HEADERS[name].indexOf(c) + 1, sh.getMaxRows(), 1)
-      .setNumberFormat('@');
+    const col = HEADERS[name].indexOf(c) + 1;
+    if (hang) {
+      sh.getRange(hang, col).setNumberFormat('@');
+    } else {
+      sh.getRange(1, col, sh.getMaxRows(), 1).setNumberFormat('@');
+    }
   });
 }
 
@@ -154,11 +159,16 @@ function docBang_(name) {
 }
 
 function themDong_(name, obj) {
-  sheet_(name).appendRow(
+  const sh = sheet_(name);
+  const hang = sh.getLastRow() + 1;
+  // Định dạng dòng TRƯỚC khi ghi, nếu không Sheets đã đổi '0999999999'
+  // thành số 999999999 ngay lúc ghi và không có cách nào lấy lại số 0.
+  apDungVanBan_(sh, name, hang);
+  sh.getRange(hang, 1, 1, HEADERS[name].length).setValues([
     HEADERS[name].map(function (h) {
       return obj[h] === undefined ? '' : obj[h];
     })
-  );
+  ]);
 }
 
 function cot_(name, col) {
