@@ -274,6 +274,7 @@ Tiệm trên ~200 khách/ngày thì chuyển sang Firebase Firestore — fronten
 | Lỗi CORS | Đã đổi `Content-Type` sang `application/json` | Giữ `text/plain;charset=utf-8` |
 | "Sai mật khẩu admin" | `TOKEN_ADMIN` khác mật khẩu đang nhập | Sửa trong Apps Script → deploy version mới |
 | Mã QR hỏng lúc 0–7h sáng | Script chạy UTC | Giữ `TZ = 'Asia/Ho_Chi_Minh'` |
+| Quét mã mà báo "Mã QR hết hạn" dù vừa tạo | Sheet đổi ô ngày sang kiểu Date, so sánh ngày trượt | Bản v1.2 đã tự chuẩn hoá + tự set cột ngày thành Văn bản thuần. Đang chạy bản cũ thì dán lại `apps-script.gs` rồi deploy version mới |
 | Điện thoại khách quét không mở | QR chứa `localhost` / IP nội bộ | Điền link Vercel thật vào ô địa chỉ, tạo lại QR |
 | Camera khách không mở | Trang chạy `http://` hoặc `file://` | Dùng `https://` (Vercel) hoặc `localhost` |
 | Lịch sử trống dù vừa cắt | Pending chưa được xác nhận | Vào `admin.html` bấm **Xác nhận** |
@@ -287,7 +288,7 @@ Tiệm trên ~200 khách/ngày thì chuyển sang Firebase Firestore — fronten
 - [ ] Đổi `TOKEN_ADMIN` thành mật khẩu thật
 - [ ] Điền `API_URL` trong `api.js`
 - [ ] Điền "Địa chỉ web khách" trong `admin.html` một lần
-- [ ] Set cột `date` (daily_qr), `ngay` (pending, transactions) về **Plain text**
+- [ ] Cột `date` (daily_qr), `ngay`/`gio` (pending, transactions) đã là **Văn bản thuần** — bản v1.2 tự set khi tạo tab; tab tạo từ bản cũ thì bôi đen cột → Định dạng → Số → Văn bản thuần
 - [ ] Test: tạo QR → phóng to → quét bằng điện thoại → nhập → xác nhận → kiểm tra Sheet
 - [ ] Test `lichsu.html`: nhập đúng SĐT ra lịch, nhập SĐT lạ ra "chưa có lần cắt nào"
 - [ ] Test chặn: quét lại cùng SĐT, quét token hôm qua, bấm từ chối rồi gửi lại
