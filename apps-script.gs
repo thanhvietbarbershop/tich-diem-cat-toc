@@ -9,9 +9,10 @@
    ========================================================= */
 
 // ====== CẤU HÌNH ======
-const SHEET_ID = 'DÁN_SHEET_ID_VÀO_ĐÂY';   // ID trên URL của Google Sheet
-const TOKEN_ADMIN = 'matkhau_admin_123';    // ĐỔI thành mật khẩu mạnh
-const TZ = 'Asia/Ho_Chi_Minh';              // Múi giờ tính "hôm nay"
+// ID sheet của tiệm (lấy trên URL Google Sheet)
+const SHEET_ID = '1KENY6XuAKqBxbkFr08C8eGy3bzaJEwydnQii29BVtUg';
+const TOKEN_ADMIN = 'DOI_MAT_KHAU_MANH_O_DAY';   // ĐỔI thành mật khẩu mạnh
+const TZ = 'Asia/Ho_Chi_Minh';                    // Múi giờ tính "hôm nay"
 
 // ====== TÊN TAB ======
 const TAB_USERS = 'users';
@@ -31,6 +32,10 @@ const HEADERS = {
    1. CÀI ĐẶT — chạy hàm này MỘT LẦN trong editor
    ========================================================= */
 function setupSheets() {
+  if (SHEET_ID.indexOf('DÁN_') === 0) {
+    throw new Error('Chưa điền SHEET_ID ở đầu file. Copy ID trên URL Google Sheet rồi dán vào.');
+  }
+
   const ss = SpreadsheetApp.openById(SHEET_ID);
   [TAB_USERS, TAB_QR, TAB_PENDING, TAB_TX].forEach(function (name) {
     let sh = ss.getSheetByName(name);
