@@ -3,9 +3,11 @@
   "cleanUrls": false,
   "trailingSlash": false,
   "rewrites": [
-    { "source": "/(admin|quantri|chu)/?", "destination": "/admin.html" },
-    { "source": "/(lichsu|xem)/?", "destination": "/lichsu.html" },
-    { "source": "/(diem|qr)/?", "destination": "/index.html" }
+    { "source": "/admin", "destination": "/admin.html" },
+    { "source": "/quantri", "destination": "/admin.html" },
+    { "source": "/chu", "destination": "/admin.html" },
+    { "source": "/lichsu", "destination": "/lichsu.html" },
+    { "source": "/diem", "destination": "/index.html" }
   ],
   "headers": [
     {
