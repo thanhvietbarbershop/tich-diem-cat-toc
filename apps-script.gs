@@ -117,15 +117,15 @@ function sheet_(name) {
       .setFontWeight('bold');
     sh.setFrozenRows(1);
 
-    // Cột ngày/giờ phải là Văn bản thuần. Để mặc định, Sheets đổi
-    // '2026-12-15' thành kiểu Date và mọi phép so sánh ngày trong code trượt.
-    const cotNgay = {
-      users:        ['ngay_dang_ky'],
+    // Cột ngày/giờ/SĐT phải là Văn bản thuần. Để mặc định, Sheets đổi
+    // '2026-12-15' thành kiểu Date và 0999999999 thành số 999999999.
+    const cotVanBan = {
+      users:        ['sdt', 'ngay_dang_ky'],
       daily_qr:     ['date'],
-      pending:      ['ngay', 'gio'],
-      transactions: ['ngay', 'gio'],
+      pending:      ['sdt', 'ngay', 'gio'],
+      transactions: ['sdt', 'ngay', 'gio'],
     }[name] || [];
-    cotNgay.forEach(function (c) {
+    cotVanBan.forEach(function (c) {
       sh.getRange(1, HEADERS[name].indexOf(c) + 1, sh.getMaxRows(), 1)
         .setNumberFormat('@');
     });
@@ -201,6 +201,17 @@ function gioCuaO_(v) {
 
 function haiSo_(n) {
   return ('0' + String(n).trim()).slice(-2);
+}
+
+// SĐT lưu trong Sheet dạng SỐ sẽ mất số 0 đầu (0999999999 -> 999999999).
+// Đọc ra luôn bù lại số 0 để so khớp và hiển thị đúng.
+function sdtCuaO_(v) {
+  if (v === null || v === undefined || v === '') return '';
+  const s = String(v).replace(/\D/g, '');
+  if (!s) return '';
+  if (s.length === 9) return '0' + s;
+  if (s.length === 10 && s.charAt(0) !== '0') return '0' + s.slice(1);
+  return s;
 }
 
 // Múi giờ của chính Google Sheet. Ô ngày đọc ra object Date mang nghĩa
@@ -279,7 +290,7 @@ function taoPending_(body) {
 
   // Mỗi SĐT chỉ 1 yêu cầu/ngày
   const cu = docBang_(TAB_PENDING).filter(function (r) {
-    return String(r.sdt) === sdt && ngayCuaO_(r.ngay) === today;
+    return sdtCuaO_(r.sdt) === sdt && ngayCuaO_(r.ngay) === today;
   })[0];
 
   if (cu) {
@@ -328,7 +339,7 @@ function xacNhan_(body) {
   // 2. Cộng điểm
   const shU = sheet_(TAB_USERS);
   const u = docBang_(TAB_USERS).filter(function (r) {
-    return String(r.sdt) === String(p.sdt);
+    return sdtCuaO_(r.sdt) === sdtCuaO_(p.sdt);
   })[0];
 
   let diemMoi = 1;
@@ -338,7 +349,7 @@ function xacNhan_(body) {
     shU.getRange(u._row, cot_(TAB_USERS, 'ten')).setValue(String(p.ten));
   } else {
     themDong_(TAB_USERS, {
-      sdt: String(p.sdt),
+      sdt: sdtCuaO_(p.sdt),
       ten: String(p.ten),
       diem_tong: 1,
       ngay_dang_ky: homNay_(),
@@ -347,7 +358,7 @@ function xacNhan_(body) {
 
   // 3. Ghi lịch sử
   themDong_(TAB_TX, {
-    sdt: String(p.sdt),
+    sdt: sdtCuaO_(p.sdt),
     ten: String(p.ten),
     diem: 1,
     ngay: homNay_(),
@@ -391,7 +402,7 @@ function getPending_(body) {
     .map(function (r) {
       return {
         id: String(r.id),
-        sdt: String(r.sdt),
+        sdt: sdtCuaO_(r.sdt),
         ten: String(r.ten),
         ngay: ngayCuaO_(r.ngay),
         gio: gioCuaO_(r.gio),
@@ -409,7 +420,7 @@ function getUsers_(body) {
 
   const data = docBang_(TAB_USERS)
     .map(function (r) {
-      return [String(r.sdt), String(r.ten), Number(r.diem_tong) || 0, ngayCuaO_(r.ngay_dang_ky)];
+      return [sdtCuaO_(r.sdt), String(r.ten), Number(r.diem_tong) || 0, ngayCuaO_(r.ngay_dang_ky)];
     })
     .sort(function (a, b) { return b[2] - a[2]; });
 
@@ -436,7 +447,7 @@ function getTransactions_(body) {
   const data = docBang_(TAB_TX)
     .map(function (r) {
       return [
-        String(r.sdt), String(r.ten), Number(r.diem) || 0,
+        sdtCuaO_(r.sdt), String(r.ten), Number(r.diem) || 0,
         ngayCuaO_(r.ngay), gioCuaO_(r.gio), String(r.token), String(r.pending_id),
       ];
     })
@@ -454,12 +465,12 @@ function getLichSu_(body) {
   }
 
   const u = docBang_(TAB_USERS).filter(function (r) {
-    return String(r.sdt) === sdt;
+    return sdtCuaO_(r.sdt) === sdt;
   })[0];
 
   // Chỉ lấy giao dịch đã được chủ tiệm xác nhận (transactions chỉ ghi khi xác nhận)
   const tx = docBang_(TAB_TX).filter(function (r) {
-    return String(r.sdt) === sdt;
+    return sdtCuaO_(r.sdt) === sdt;
   });
 
   if (!u && !tx.length) {
