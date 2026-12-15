@@ -116,6 +116,19 @@ function sheet_(name) {
       .setValues([HEADERS[name]])
       .setFontWeight('bold');
     sh.setFrozenRows(1);
+
+    // Cột ngày/giờ phải là Văn bản thuần. Để mặc định, Sheets đổi
+    // '2026-12-15' thành kiểu Date và mọi phép so sánh ngày trong code trượt.
+    const cotNgay = {
+      users:        ['ngay_dang_ky'],
+      daily_qr:     ['date'],
+      pending:      ['ngay', 'gio'],
+      transactions: ['ngay', 'gio'],
+    }[name] || [];
+    cotNgay.forEach(function (c) {
+      sh.getRange(1, HEADERS[name].indexOf(c) + 1, sh.getMaxRows(), 1)
+        .setNumberFormat('@');
+    });
   }
   return sh;
 }
@@ -157,6 +170,50 @@ function bayGio_() {
   return Utilities.formatDate(new Date(), TZ, 'HH:mm:ss');
 }
 
+// Ô ngày trong Sheet KHÔNG giữ nguyên chuỗi — Sheets tự đổi '2026-12-15'
+// thành kiểu Date. Đọc lại bằng getValues() sẽ ra object Date, và
+// String(date) cho 'Mon Dec 15 2026 ...' nên mọi phép so sánh đều trượt.
+// Chuẩn hoá mọi kiểu về đúng 'yyyy-MM-dd' trước khi dùng.
+function ngayCuaO_(v) {
+  if (v === null || v === undefined || v === '') return '';
+  if (v instanceof Date) return Utilities.formatDate(v, tzBang_(), 'yyyy-MM-dd');
+
+  const s = String(v).trim();
+  let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);          // 2026-12-15 hoặc ISO
+  if (m) return m[1] + '-' + haiSo_(m[2]) + '-' + haiSo_(m[3]);
+
+  m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);            // 15/12/2026 (Sheet đổi định dạng)
+  if (m) return m[3] + '-' + haiSo_(m[2]) + '-' + haiSo_(m[1]);
+
+  return s;
+}
+
+// Ô giờ cũng bị Sheets đổi thành kiểu Time. Chuẩn hoá về 'HH:mm:ss'.
+function gioCuaO_(v) {
+  if (v === null || v === undefined || v === '') return '';
+  if (v instanceof Date) return Utilities.formatDate(v, tzBang_(), 'HH:mm:ss');
+
+  const m = String(v).match(/(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+  if (m) return haiSo_(m[1]) + ':' + m[2] + ':' + (m[3] || '00');
+
+  return String(v).trim();
+}
+
+function haiSo_(n) {
+  return ('0' + String(n).trim()).slice(-2);
+}
+
+// Múi giờ của chính Google Sheet. Ô ngày đọc ra object Date mang nghĩa
+// "ngày đó theo múi giờ của Sheet", nên phải format bằng đúng múi giờ này.
+// Dùng múi giờ script sẽ lệch ngày nếu project để UTC.
+let _tzBang = null;
+function tzBang_() {
+  if (!_tzBang) {
+    _tzBang = SpreadsheetApp.openById(SHEET_ID).getSpreadsheetTimeZone() || TZ;
+  }
+  return _tzBang;
+}
+
 // Token ngẫu nhiên 8 ký tự, tránh ký tự dễ nhầm (0/O, 1/I/l)
 function sinhToken_() {
   const pool = 'abcdefghjkmnpqrstuvwxyz23456789';
@@ -180,7 +237,7 @@ function taoQR_(body) {
   const rows = docBang_(TAB_QR);
 
   const daCo = rows.filter(function (r) {
-    return String(r.date) === today && laActive_(r.active);
+    return ngayCuaO_(r.date) === today && laActive_(r.active);
   })[0];
 
   if (daCo) return { ok: true, token: String(daCo.token), msg: 'Mã QR hôm nay đã có.' };
@@ -188,7 +245,7 @@ function taoQR_(body) {
   // Tắt mã của các ngày cũ
   const sh = sheet_(TAB_QR);
   rows.forEach(function (r) {
-    if (laActive_(r.active) && String(r.date) !== today) {
+    if (laActive_(r.active) && ngayCuaO_(r.date) !== today) {
       sh.getRange(r._row, cot_(TAB_QR, 'active')).setValue('het_han');
     }
   });
@@ -214,7 +271,7 @@ function taoPending_(body) {
   // Token phải đúng ngày hôm nay và còn active
   const qrHopLe = docBang_(TAB_QR).filter(function (r) {
     return String(r.token) === token &&
-           String(r.date) === today &&
+           ngayCuaO_(r.date) === today &&
            laActive_(r.active);
   })[0];
 
@@ -222,7 +279,7 @@ function taoPending_(body) {
 
   // Mỗi SĐT chỉ 1 yêu cầu/ngày
   const cu = docBang_(TAB_PENDING).filter(function (r) {
-    return String(r.sdt) === sdt && String(r.ngay) === today;
+    return String(r.sdt) === sdt && ngayCuaO_(r.ngay) === today;
   })[0];
 
   if (cu) {
@@ -336,8 +393,8 @@ function getPending_(body) {
         id: String(r.id),
         sdt: String(r.sdt),
         ten: String(r.ten),
-        ngay: String(r.ngay),
-        gio: String(r.gio),
+        ngay: ngayCuaO_(r.ngay),
+        gio: gioCuaO_(r.gio),
       };
     })
     .reverse();
@@ -352,7 +409,7 @@ function getUsers_(body) {
 
   const data = docBang_(TAB_USERS)
     .map(function (r) {
-      return [String(r.sdt), String(r.ten), Number(r.diem_tong) || 0, String(r.ngay_dang_ky)];
+      return [String(r.sdt), String(r.ten), Number(r.diem_tong) || 0, ngayCuaO_(r.ngay_dang_ky)];
     })
     .sort(function (a, b) { return b[2] - a[2]; });
 
@@ -363,7 +420,7 @@ function getUsers_(body) {
 function getQRHomNay_() {
   const today = homNay_();
   const r = docBang_(TAB_QR).filter(function (x) {
-    return String(x.date) === today && laActive_(x.active);
+    return ngayCuaO_(x.date) === today && laActive_(x.active);
   })[0];
 
   return r
@@ -380,7 +437,7 @@ function getTransactions_(body) {
     .map(function (r) {
       return [
         String(r.sdt), String(r.ten), Number(r.diem) || 0,
-        String(r.ngay), String(r.gio), String(r.token), String(r.pending_id),
+        ngayCuaO_(r.ngay), gioCuaO_(r.gio), String(r.token), String(r.pending_id),
       ];
     })
     .reverse();
@@ -411,7 +468,7 @@ function getLichSu_(body) {
 
   const lichSu = tx
     .map(function (r) {
-      return { ngay: String(r.ngay), gio: String(r.gio) };
+      return { ngay: ngayCuaO_(r.ngay), gio: gioCuaO_(r.gio) };
     })
     .reverse();   // mới nhất trước
 
