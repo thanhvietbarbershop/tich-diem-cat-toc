@@ -1,0 +1,5 @@
+# Giữ mọi file text dùng LF, tránh diff rác giữa Windows và Vercel
+* text=auto eol=lf
+
+# Thư viện nén sẵn, không cần Git xử lý nội dung
+*.min.js -text
