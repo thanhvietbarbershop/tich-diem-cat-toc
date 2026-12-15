@@ -172,16 +172,25 @@ Repo này là **site tĩnh**: không cần GitHub Actions, không cần build, �
 
 Yêu cầu: repo phải **Public** (bản free). Code không có gì để giấu — `TOKEN_ADMIN` chỉ nằm trong Apps Script.
 
-**Cách B: Vercel** (dùng được repo private)
+**Cách B: Vercel** (dùng được repo private) — **đang dùng, link chính thức**
 
 1. <https://vercel.com> → **Add New → Project** → chọn repo
 2. Framework Preset: **Other** · Build Command: để trống · Output Directory: để trống
 3. **Deploy** → nhận `https://ten-web.vercel.app`
+4. Đổi tên project (**Settings → General → Project Name**) nếu muốn tên miền khác
+
+Link đang chạy:
+```
+https://barbershopthanhviet.vercel.app/
+https://barbershopthanhviet.vercel.app/admin.html
+```
+
+Vercel tự build lại mỗi lần `git push origin main`. Domain cũ `tich-diem-cat-toc.vercel.app` vẫn trỏ cùng project — dùng cái nào cũng được.
 
 ### 6.4. Nối link vào trang quản trị
 
 1. Mở `https://<link-cua-ban>/admin.html`
-2. Ô **Địa chỉ web khách** điền link vừa có, ví dụ `https://thanhvietbarbershop.github.io/tich-diem-cat-toc/` (tự lưu)
+2. Ô **Địa chỉ web khách** điền link vừa có, ví dụ `https://barbershopthanhviet.vercel.app/` (tự lưu)
 3. Bấm **Tạo mã QR hôm nay** → **Phóng to QR** → đưa màn hình cho khách quét
 
 Nếu ô địa chỉ vẫn là `localhost` / `192.168.x.x`, web hiện cảnh báo đỏ ngay dưới mã: điện thoại khách sẽ không mở được địa chỉ nội bộ.
