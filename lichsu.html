@@ -264,18 +264,32 @@
     color:#2a1e06;font-weight:900;
     box-shadow:0 5px 12px rgba(226,180,85,.2);
   }
-  .day.now{border-color:rgba(226,180,85,.55);color:var(--gold)}
-  /* hôm nay mà cũng đã cắt tóc: giữ chữ tối trên nền vàng, chỉ đổi viền */
+  .day.now{
+    border:1.5px solid var(--gold);color:var(--gold);background:#171310;
+  }
+  /* hôm nay mà cũng đã cắt tóc: nền vàng nhưng có vòng sáng bao ngoài */
   .day.has.now{
-    color:#2a1e06;border-color:rgba(255,255,255,.7);
-    box-shadow:0 0 0 2px rgba(226,180,85,.35), 0 5px 12px rgba(226,180,85,.25);
+    color:#2a1e06;background:linear-gradient(160deg,#f2c86c,var(--gold) 55%,#c1932f);
+    border:1.5px solid #fff3d4;
+    box-shadow:0 0 0 2px rgba(226,180,85,.45), 0 5px 12px rgba(226,180,85,.25);
+  }
+  .cal-today{
+    display:flex;align-items:center;gap:7px;
+    font-size:12px;color:var(--muted);margin:2px 0 10px;line-height:1.4;
+  }
+  .cal-today b{color:var(--gold);font-weight:800}
+  .cal-today .ring{
+    width:13px;height:13px;border-radius:4px;border:1.5px solid var(--gold);flex:0 0 auto;
   }
   .legend{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:12px;margin-top:14px}
   .legend .sw{
     width:13px;height:13px;border-radius:4px;
     background:linear-gradient(160deg,#f2c86c,var(--gold) 55%,#c1932f);
   }
-  .legend .sw2{width:13px;height:13px;border-radius:4px;border:1px solid rgba(226,180,85,.55);margin-left:8px}
+  .legend .sw2{
+    width:13px;height:13px;border-radius:4px;border:1.5px solid var(--gold);
+    background:transparent;margin-left:8px;
+  }
 
   /* ---------- danh sách lần cắt ---------- */
   .rows{display:flex;flex-direction:column;gap:9px;margin-top:12px}
@@ -447,6 +461,10 @@
           <button type="button" id="btn-prev">‹</button>
           <button type="button" id="btn-next">›</button>
         </div>
+      </div>
+      <div class="cal-today" id="cal-today">
+        <span class="ring"></span>
+        <span>Hôm nay: <b id="cal-today-txt">—</b></span>
       </div>
       <div class="grid7" id="cal-dow"></div>
       <div class="grid7" id="cal-days" style="margin-top:6px"></div>
@@ -652,6 +670,12 @@ function veLich() {
   }
 
   $('cal-title').textContent = 'Tháng ' + (thangXem.m + 1) + '/' + thangXem.y;
+
+  // nói rõ hôm nay là ngày nào — tách khỏi các ngày chỉ là "đã cắt tóc"
+  const homNayD2 = new Date();
+  $('cal-today-txt').textContent =
+    THU_DAY[homNayD2.getDay()] + ', ' +
+    pad(homNayD2.getDate()) + '/' + pad(homNayD2.getMonth() + 1) + '/' + homNayD2.getFullYear();
 
   const dau = new Date(thangXem.y, thangXem.m, 1);
   const soNgay = new Date(thangXem.y, thangXem.m + 1, 0).getDate();
