@@ -6,7 +6,7 @@
    ========================================================= */
 
 // Dán URL Web App của Apps Script vào đây (kết thúc bằng /exec)
-const API_URL = 'DÁN_URL_APPS_SCRIPT_VÀO_ĐÂY';
+const API_URL = 'https://script.google.com/macros/s/AKfycbw15g5w7m-1I9XAHDXlzLnfMN6Pgnh4RlYEw_XN79IrCZiWYwk50M50aPSlcU3f-FHX/exec';
 
 // Tự bật DEMO khi URL chưa được dán
 const DEMO_MODE = !/^https?:\/\//.test(API_URL);
