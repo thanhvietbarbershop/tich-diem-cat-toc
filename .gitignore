@@ -1,0 +1,23 @@
+# ---- hệ điều hành ----
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ---- editor ----
+.vscode/
+.idea/
+*.swp
+*~
+
+# ---- công cụ ----
+node_modules/
+package-lock.json
+*.log
+
+# ---- Vercel ----
+.vercel/
+
+# ---- bản nháp ----
+*.bak
+*.tmp
+nhap-*

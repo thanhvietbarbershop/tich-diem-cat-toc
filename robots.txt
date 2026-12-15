@@ -1,0 +1,4 @@
+User-agent: *
+Disallow: /
+
+# Trang quản trị và dữ liệu khách không cần công cụ tìm kiếm đánh dấu.

@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111318">
+<title>Tích điểm — Tiệm cắt tóc</title>
+<style>
+  :root{
+    --bg:#0f1115; --card:#181b22; --card2:#1f232c; --line:#2b303b;
+    --ink:#eef0f4; --muted:#8f97a6; --gold:#f0b429; --gold-soft:#3a2f14;
+    --ok:#2ecc71; --bad:#ef5350; --radius:16px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    background:radial-gradient(120% 80% at 50% 0%, #1b1f27 0%, var(--bg) 55%) no-repeat, var(--bg);
+    min-height:100vh;color:var(--ink);
+    font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    padding:20px 16px 40px;display:flex;justify-content:center;
+  }
+  .wrap{width:100%;max-width:440px}
+
+  /* ---------- đầu trang ---------- */
+  .brand{display:flex;align-items:center;gap:12px;margin-bottom:22px}
+  .brand .mark{
+    width:42px;height:42px;border-radius:12px;flex:0 0 auto;
+    background:linear-gradient(145deg,var(--gold),#b9821a);
+    display:grid;place-items:center;font-size:22px;
+    box-shadow:0 6px 18px rgba(240,180,41,.22);
+  }
+  .brand h1{font-size:17px;margin:0;font-weight:700;letter-spacing:.2px}
+  .brand p{margin:2px 0 0;font-size:12.5px;color:var(--muted)}
+
+  /* ---------- thẻ ---------- */
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:20px;box-shadow:0 10px 30px rgba(0,0,0,.35);
+  }
+  .card + .card{margin-top:14px}
+  h2{font-size:18px;margin:0 0 6px;font-weight:700}
+  .sub{color:var(--muted);font-size:13.5px;margin:0 0 18px}
+
+  /* ---------- form ---------- */
+  label{display:block;font-size:13px;font-weight:600;color:#c7cdd8;margin:14px 0 7px}
+  label:first-of-type{margin-top:0}
+  input[type=tel],input[type=text]{
+    width:100%;padding:14px 15px;font-size:16.5px;color:var(--ink);
+    background:var(--card2);border:1px solid var(--line);border-radius:12px;
+    outline:none;transition:border-color .15s, box-shadow .15s;
+  }
+  input:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(240,180,41,.14)}
+  input::placeholder{color:#5f6879}
+  .err{color:var(--bad);font-size:12.5px;margin:6px 0 0;min-height:16px}
+
+  button{
+    font-family:inherit;font-size:16px;font-weight:700;color:#1a1405;
+    background:linear-gradient(180deg,#f5c246,var(--gold));
+    border:0;border-radius:12px;padding:15px 18px;width:100%;
+    margin-top:20px;cursor:pointer;transition:transform .08s, filter .15s;
+  }
+  button:active{transform:scale(.985);filter:brightness(.95)}
+  button:disabled{opacity:.55;cursor:not-allowed;transform:none}
+  button.ghost{
+    background:transparent;color:var(--ink);border:1px solid var(--line);
+    font-weight:600;font-size:14px;padding:12px;margin-top:10px;
+  }
+
+  /* ---------- quét QR ---------- */
+  #reader{
+    width:100%;border-radius:12px;overflow:hidden;
+    border:1px solid var(--line);background:#0b0d11;min-height:220px;
+  }
+  #reader video{display:block;width:100%!important;height:auto!important}
+  #reader img,#reader__scan_region img{display:none!important}
+  #reader__scan_region{background:#0b0d11!important}
+  #reader__dashboard{padding:0!important}
+  #reader__dashboard_section_csr button{
+    background:var(--card2)!important;color:var(--ink)!important;
+    border:1px solid var(--line)!important;font-size:13px!important;
+    padding:9px 12px!important;margin:8px 6px 0 0!important;
+    width:auto!important;border-radius:9px!important;
+  }
+  .scan-hint{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12.5px;margin-top:12px}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--gold);flex:0 0 auto;
+       animation:pulse 1.4s ease-in-out infinite}
+  @keyframes pulse{0%,100%{opacity:.35}50%{opacity:1}}
+
+  /* ---------- kết quả ---------- */
+  .center{text-align:center}
+  .big-icon{
+    width:64px;height:64px;border-radius:50%;margin:0 auto 16px;
+    display:grid;place-items:center;font-size:30px;
+  }
+  .big-icon.ok{background:rgba(46,204,113,.14);color:var(--ok);border:1px solid rgba(46,204,113,.3)}
+  .big-icon.bad{background:rgba(239,83,80,.14);color:var(--bad);border:1px solid rgba(239,83,80,.3)}
+  .big-icon.wait{background:var(--gold-soft);color:var(--gold);border:1px solid rgba(240,180,41,.3)}
+  .info{
+    background:var(--card2);border:1px solid var(--line);border-radius:12px;
+    padding:14px;margin-top:18px;text-align:left;
+  }
+  .info .row{display:flex;justify-content:space-between;gap:12px;padding:5px 0;font-size:14px}
+  .info .row span:first-child{color:var(--muted)}
+  .info .row span:last-child{font-weight:600;text-align:right;word-break:break-word}
+
+  .spinner{
+    width:30px;height:30px;margin:26px auto;border-radius:50%;
+    border:3px solid var(--line);border-top-color:var(--gold);
+    animation:spin .8s linear infinite;
+  }
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  .foot{text-align:center;color:#525a68;font-size:11.5px;margin-top:22px}
+  .hidden{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="brand">
+    <div class="mark">✂</div>
+    <div>
+      <h1>TIỆM CẮT TÓC</h1>
+      <p>Tích điểm khách hàng thân thiết</p>
+    </div>
+  </div>
+
+  <!-- ============ 0. ĐANG TẢI ============ -->
+  <div id="view-loading" class="card center">
+    <div class="spinner"></div>
+    <p class="sub" style="margin:0">Đang kiểm tra mã QR…</p>
+  </div>
+
+  <!-- ============ 1. QUÉT QR (mở link không có token) ============ -->
+  <div id="view-scan" class="card hidden">
+    <h2>Quét mã QR tại quầy</h2>
+    <p class="sub">Đưa camera vào mã QR chủ tiệm đang hiện trên màn hình.</p>
+
+    <div id="reader"></div>
+    <div class="scan-hint" id="scan-hint">
+      <span class="dot"></span><span>Đang tìm mã QR…</span>
+    </div>
+
+    <div id="nhap-tay-box" class="hidden">
+      <label for="token-tay">Hoặc nhập mã tại quầy</label>
+      <input id="token-tay" type="text" inputmode="text" autocomplete="off"
+             placeholder="Ví dụ: a1b2c3d4">
+      <p class="err" id="token-tay-err"></p>
+      <button class="ghost" id="btn-dung-ma">Dùng mã này</button>
+    </div>
+  </div>
+
+  <!-- ============ 2. FORM NHẬP THÔNG TIN ============ -->
+  <div id="view-form" class="card hidden">
+    <h2>Nhập thông tin tích điểm</h2>
+    <p class="sub">Mỗi số điện thoại được tích 1 điểm mỗi ngày.</p>
+
+    <form id="form-tich" novalidate>
+      <label for="sdt">Số điện thoại</label>
+      <input id="sdt" type="tel" inputmode="numeric" maxlength="10"
+             autocomplete="tel" placeholder="09xxxxxxxx">
+      <p class="err" id="sdt-err"></p>
+
+      <label for="ten">Tên của bạn</label>
+      <input id="ten" type="text" maxlength="40"
+             autocomplete="name" placeholder="Ví dụ: Anh Tuấn">
+      <p class="err" id="ten-err"></p>
+
+      <button type="submit" id="btn-gui">Xác nhận tích điểm</button>
+    </form>
+  </div>
+
+  <!-- ============ 3. KẾT QUẢ ============ -->
+  <div id="view-done" class="card hidden">
+    <div class="center">
+      <div id="done-icon" class="big-icon wait">⏳</div>
+      <h2 id="done-title">Đang chờ xác nhận</h2>
+      <p class="sub" id="done-msg" style="margin-bottom:0"></p>
+    </div>
+    <div id="done-info" class="info hidden"></div>
+    <button class="ghost hidden" id="btn-xem-lich-su"
+            style="border-color:rgba(240,180,41,.45);color:var(--gold)">Xem lịch sử cắt của tôi</button>
+    <button class="ghost" id="btn-lam-lai">Quay lại</button>
+  </div>
+
+  <p class="foot">
+    Mỗi ngày một điểm · Quét mã mới mỗi ngày<br>
+    <a href="lichsu.html" style="color:#7a8494;text-decoration:none">Xem lịch sử cắt tóc →</a>
+  </p>
+</div>
+
+<script src="html5-qrcode.min.js"></script>
+<script src="api.js"></script>
+<script>
+/* =========================================================
+   TRANG KHÁCH (index.html)
+   Luồng theo tài liệu Phần 7:
+   1. Có ?token= trên URL      -> hiện form nhập SĐT + Tên
+   2. Không có token           -> bật camera quét QR
+   3. Quét xong                -> lấy token trong URL -> hiện form
+   4. Gửi taoPending           -> hiện "đã gửi, chờ chủ tiệm xác nhận"
+   ========================================================= */
+
+const $ = (id) => document.getElementById(id);
+const views = ['view-loading', 'view-scan', 'view-form', 'view-done'];
+
+let tokenHienTai = '';   // token của mã QR đang dùng
+let scanner = null;      // instance html5-qrcode
+let sdtVuaGui = '';      // SĐT vừa gửi, dùng cho nút xem lịch sử
+
+function showView(id) {
+  views.forEach((v) => $(v).classList.toggle('hidden', v !== id));
+}
+
+/* ---------- tách token từ nội dung QR ---------- */
+function tachToken(text) {
+  const raw = String(text || '').trim();
+  if (!raw) return '';
+  // QR thường là URL đầy đủ: https://.../index.html?token=xxx
+  try {
+    const url = new URL(raw);
+    const t = url.searchParams.get('token');
+    if (t) return t.trim();
+  } catch (e) { /* không phải URL, coi là chuỗi token thuần */ }
+  if (/^[A-Za-z0-9_-]{4,80}$/.test(raw)) return raw;
+  return '';
+}
+
+/* ---------- dừng camera ---------- */
+async function dungCamera() {
+  if (!scanner) return;
+  try {
+    const state = scanner.getState();
+    if (state === 2 || state === 3) await scanner.stop();  // SCANNING | PAUSED
+    await scanner.clear();
+  } catch (e) { /* camera đã tắt */ }
+  scanner = null;
+}
+
+/* ---------- mở form ---------- */
+function moForm(token) {
+  tokenHienTai = token;
+  showView('view-form');
+  setTimeout(() => $('sdt').focus(), 120);
+}
+
+/* ---------- bật camera quét ---------- */
+async function batDauQuet() {
+  showView('view-scan');
+  $('nhap-tay-box').classList.add('hidden');
+
+  if (typeof Html5Qrcode === 'undefined') {
+    moNhapTay('Không tải được thư viện quét. Nhập mã tại quầy bên dưới.');
+    return;
+  }
+
+  scanner = new Html5Qrcode('reader', { verbose: false });
+
+  // Camera chậm / khách bỏ qua hộp xin quyền: sau 5 giây vẫn mở ô nhập tay
+  const nhacNho = setTimeout(() => {
+    if (!$('view-scan').classList.contains('hidden') && !tokenHienTai) {
+      moNhapTay('Không thấy mã? Nhập mã tại quầy bên dưới.');
+    }
+  }, 5000);
+
+  try {
+    await scanner.start(
+      { facingMode: 'environment' },                     // ưu tiên camera sau
+      { fps: 10, qrbox: { width: 250, height: 250 }, aspectRatio: 1.0 },
+      async (textDaQuet) => {                             // quét được mã
+        const token = tachToken(textDaQuet);
+        if (!token) return;                               // QR lạ, quét tiếp
+        clearTimeout(nhacNho);
+        await dungCamera();
+        moForm(token);
+      },
+      () => { /* bỏ qua lỗi từng khung hình */ }
+    );
+  } catch (err) {
+    clearTimeout(nhacNho);
+    moNhapTay('Không mở được camera. Nhập mã tại quầy bên dưới.');
+  }
+}
+
+// Hiện ô nhập mã tay; msg rỗng thì giữ nguyên dòng trạng thái
+function moNhapTay(msg) {
+  $('nhap-tay-box').classList.remove('hidden');
+  if (!msg) return;
+  $('scan-hint').innerHTML = '<span style="color:' +
+    (msg.indexOf('Không thấy') === 0 ? '#8f97a6' : '#ef5350') + '">' + esc(msg) + '</span>';
+}
+
+/* ---------- gửi yêu cầu tích điểm ---------- */
+$('form-tich').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+
+  const sdt = $('sdt').value.replace(/\D/g, '');
+  const ten = $('ten').value.trim();
+  let hopLe = true;
+
+  $('sdt-err').textContent = '';
+  $('ten-err').textContent = '';
+
+  if (!hopLeSDT(sdt)) {
+    $('sdt-err').textContent = 'Số điện thoại phải đủ 10 số và bắt đầu bằng 0.';
+    hopLe = false;
+  }
+  if (!ten) {
+    $('ten-err').textContent = 'Vui lòng nhập tên của bạn.';
+    hopLe = false;
+  }
+  if (!hopLe) return;
+
+  const nut = $('btn-gui');
+  nut.disabled = true;
+  nut.textContent = 'Đang gửi…';
+
+  try {
+    const kq = await goiAPI('taoPending', { token: tokenHienTai, sdt, ten });
+
+    if (kq.ok) {
+      // nhớ SĐT để trang lịch sử mở nhanh, không phải gõ lại
+      localStorage.setItem('khach_sdt', sdt);
+      sdtVuaGui = sdt;
+      $('btn-xem-lich-su').classList.remove('hidden');
+
+      hienKetQua('ok', 'Đã gửi yêu cầu',
+        'Đưa điện thoại cho chủ tiệm bấm xác nhận là có điểm.',
+        { 'Số điện thoại': dinhDangSDT(sdt), 'Tên': ten, 'Trạng thái': 'Chờ chủ tiệm xác nhận' });
+    } else {
+      $('btn-xem-lich-su').classList.add('hidden');
+      hienKetQua('bad', 'Chưa tích được điểm', kq.msg || 'Có lỗi xảy ra, thử lại giúp tiệm nhé.');
+    }
+  } catch (err) {
+    hienKetQua('bad', 'Mất kết nối', err.message);
+  } finally {
+    nut.disabled = false;
+    nut.textContent = 'Xác nhận tích điểm';
+  }
+});
+
+/* ---------- màn kết quả ---------- */
+function hienKetQua(loai, tieuDe, msg, info) {
+  const icon = $('done-icon');
+  icon.className = 'big-icon ' + (loai === 'ok' ? 'ok' : loai === 'bad' ? 'bad' : 'wait');
+  icon.textContent = loai === 'ok' ? '✓' : loai === 'bad' ? '!' : '⏳';
+
+  $('done-title').textContent = tieuDe;
+  $('done-msg').textContent = msg || '';
+
+  const box = $('done-info');
+  if (info && Object.keys(info).length) {
+    box.innerHTML = Object.keys(info)
+      .map((k) => '<div class="row"><span>' + esc(k) + '</span><span>' + esc(info[k]) + '</span></div>')
+      .join('');
+    box.classList.remove('hidden');
+  } else {
+    box.innerHTML = '';
+    box.classList.add('hidden');
+  }
+
+  $('btn-lam-lai').textContent = loai === 'ok' ? 'Xong' : 'Thử lại';
+  showView('view-done');
+}
+
+/* ---------- quay lại / thử lại ---------- */
+$('btn-lam-lai').addEventListener('click', () => {
+  $('sdt').value = '';
+  $('ten').value = '';
+  $('sdt-err').textContent = '';
+  $('ten-err').textContent = '';
+  if (tokenHienTai) moForm(tokenHienTai);
+  else batDauQuet();
+});
+
+/* ---------- nhập mã bằng tay ---------- */
+$('btn-dung-ma').addEventListener('click', () => {
+  const raw = $('token-tay').value.trim();
+  const t = tachToken(raw) || raw;
+  if (!t) { $('token-tay-err').textContent = 'Mã không hợp lệ.'; return; }
+  $('token-tay-err').textContent = '';
+  dungCamera();
+  moForm(t);
+});
+
+/* ---------- sang trang lịch sử cắt ---------- */
+$('btn-xem-lich-su').addEventListener('click', () => {
+  const sdt = sdtVuaGui || localStorage.getItem('khach_sdt') || '';
+  location.href = 'lichsu.html' + (sdt ? '?sdt=' + encodeURIComponent(sdt) : '');
+});
+
+/* ---------- khởi động ---------- */
+(function khoiDong() {
+  const token = (new URLSearchParams(location.search).get('token') || '').trim();
+  if (token) {
+    showView('view-loading');
+    setTimeout(() => moForm(token), 120);
+  } else {
+    batDauQuet();
+  }
+})();
+
+// Tắt camera khi rời trang để nhả đèn báo
+window.addEventListener('pagehide', dungCamera);
+</script>
+</body>
+</html>

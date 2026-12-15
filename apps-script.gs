@@ -1,0 +1,436 @@
+/* =========================================================
+   apps-script.gs — API tích điểm tiệm cắt tóc (v1.0)
+   Dán toàn bộ file này vào Google Sheet → Extensions → Apps Script
+   (thay nội dung mặc định của Code.gs), sửa 2 hằng số, rồi:
+     1. Chạy setupSheets() một lần  → tự tạo 4 tab + tiêu đề
+     2. Deploy → New deployment → Web app
+        Execute as: Me | Who has access: Anyone
+     3. Copy URL /exec → dán vào API_URL trong api.js
+   ========================================================= */
+
+// ====== CẤU HÌNH ======
+const SHEET_ID = 'DÁN_SHEET_ID_VÀO_ĐÂY';   // ID trên URL của Google Sheet
+const TOKEN_ADMIN = 'matkhau_admin_123';    // ĐỔI thành mật khẩu mạnh
+const TZ = 'Asia/Ho_Chi_Minh';              // Múi giờ tính "hôm nay"
+
+// ====== TÊN TAB ======
+const TAB_USERS = 'users';
+const TAB_QR = 'daily_qr';
+const TAB_PENDING = 'pending';
+const TAB_TX = 'transactions';
+
+// Thứ tự cột đúng theo tài liệu dự án
+const HEADERS = {
+  users: ['sdt', 'ten', 'diem_tong', 'ngay_dang_ky'],
+  daily_qr: ['token', 'date', 'active'],
+  pending: ['id', 'sdt', 'ten', 'token', 'ngay', 'gio', 'trang_thai'],
+  transactions: ['sdt', 'ten', 'diem', 'ngay', 'gio', 'token', 'pending_id'],
+};
+
+/* =========================================================
+   1. CÀI ĐẶT — chạy hàm này MỘT LẦN trong editor
+   ========================================================= */
+function setupSheets() {
+  const ss = SpreadsheetApp.openById(SHEET_ID);
+  [TAB_USERS, TAB_QR, TAB_PENDING, TAB_TX].forEach(function (name) {
+    let sh = ss.getSheetByName(name);
+    if (!sh) sh = ss.insertSheet(name);
+    sh.getRange(1, 1, 1, HEADERS[name].length)
+      .setValues([HEADERS[name]])
+      .setFontWeight('bold');
+    sh.setFrozenRows(1);
+  });
+  const def = ss.getSheetByName('Sheet1');
+  if (def && def.getLastRow() === 0) ss.deleteSheet(def);
+  Logger.log('Đã tạo 4 tab: users, daily_qr, pending, transactions');
+}
+
+/* =========================================================
+   2. ROUTER — POST JSON {action, ...data}
+   ========================================================= */
+function doPost(e) {
+  let body = {};
+  try {
+    body = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+  } catch (err) {
+    return traVe_({ ok: false, msg: 'Body không phải JSON hợp lệ.' });
+  }
+
+  const action = String(body.action || '');
+  const lock = LockService.getScriptLock();
+
+  try {
+    lock.waitLock(20000);            // chống 2 request ghi cùng lúc
+    let kq;
+    switch (action) {
+      case 'taoQR':           kq = taoQR_(body); break;
+      case 'taoPending':      kq = taoPending_(body); break;
+      case 'xacNhan':         kq = xacNhan_(body); break;
+      case 'tuChoi':          kq = tuChoi_(body); break;
+      case 'getPending':      kq = getPending_(body); break;
+      case 'getUsers':        kq = getUsers_(body); break;
+      case 'getQRHomNay':     kq = getQRHomNay_(); break;
+      case 'getTransactions': kq = getTransactions_(body); break;
+      case 'getLichSu':       kq = getLichSu_(body); break;   // khách tự xem lịch sử cắt
+      default:                kq = { ok: false, msg: 'Action không hợp lệ: ' + action };
+    }
+    return traVe_(kq);
+  } catch (err) {
+    return traVe_({ ok: false, msg: 'Lỗi máy chủ: ' + err.message });
+  } finally {
+    try { lock.releaseLock(); } catch (e2) { /* chưa giữ lock */ }
+  }
+}
+
+// Mở URL /exec bằng trình duyệt để kiểm tra API còn sống
+function doGet() {
+  return traVe_({ ok: true, msg: 'API tích điểm đang chạy.' });
+}
+
+function traVe_(obj) {
+  return ContentService
+    .createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+/* =========================================================
+   3. TIỆN ÍCH SHEET
+   ========================================================= */
+function sheet_(name) {
+  const ss = SpreadsheetApp.openById(SHEET_ID);
+  let sh = ss.getSheetByName(name);
+  if (!sh) {
+    sh = ss.insertSheet(name);
+    sh.getRange(1, 1, 1, HEADERS[name].length)
+      .setValues([HEADERS[name]])
+      .setFontWeight('bold');
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+
+// Đọc tab thành mảng object, kèm _row để cập nhật đúng dòng
+function docBang_(name) {
+  const sh = sheet_(name);
+  const last = sh.getLastRow();
+  if (last < 2) return [];
+  const headers = HEADERS[name];
+  const values = sh.getRange(2, 1, last - 1, headers.length).getValues();
+  return values.map(function (row, i) {
+    const obj = { _row: i + 2 };
+    headers.forEach(function (h, c) { obj[h] = row[c]; });
+    return obj;
+  });
+}
+
+function themDong_(name, obj) {
+  sheet_(name).appendRow(
+    HEADERS[name].map(function (h) {
+      return obj[h] === undefined ? '' : obj[h];
+    })
+  );
+}
+
+function cot_(name, col) {
+  return HEADERS[name].indexOf(col) + 1;
+}
+
+/* =========================================================
+   4. THỜI GIAN
+   ========================================================= */
+function homNay_() {
+  return Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
+}
+
+function bayGio_() {
+  return Utilities.formatDate(new Date(), TZ, 'HH:mm:ss');
+}
+
+// Token ngẫu nhiên 8 ký tự, tránh ký tự dễ nhầm (0/O, 1/I/l)
+function sinhToken_() {
+  const pool = 'abcdefghjkmnpqrstuvwxyz23456789';
+  let token = '';
+  for (let i = 0; i < 8; i++) {
+    token += pool.charAt(Math.floor(Math.random() * pool.length));
+  }
+  return token;
+}
+
+/* =========================================================
+   5. CÁC ACTION (đúng Phần 6 của tài liệu)
+   ========================================================= */
+
+// 1. taoQR — chỉ admin. Mỗi ngày 1 token.
+function taoQR_(body) {
+  const kiemTra = kiemTraAdmin_(body);
+  if (kiemTra) return kiemTra;
+
+  const today = homNay_();
+  const rows = docBang_(TAB_QR);
+
+  const daCo = rows.filter(function (r) {
+    return String(r.date) === today && laActive_(r.active);
+  })[0];
+
+  if (daCo) return { ok: true, token: String(daCo.token), msg: 'Mã QR hôm nay đã có.' };
+
+  // Tắt mã của các ngày cũ
+  const sh = sheet_(TAB_QR);
+  rows.forEach(function (r) {
+    if (laActive_(r.active) && String(r.date) !== today) {
+      sh.getRange(r._row, cot_(TAB_QR, 'active')).setValue('het_han');
+    }
+  });
+
+  const token = sinhToken_();
+  themDong_(TAB_QR, { token: token, date: today, active: 'active' });
+
+  return { ok: true, token: token, msg: 'Đã tạo mã QR hôm nay.' };
+}
+
+// 2. taoPending — khách gửi yêu cầu
+function taoPending_(body) {
+  const token = String(body.token || '').trim();
+  const sdt = String(body.sdt || '').replace(/\D/g, '');
+  const ten = String(body.ten || '').trim().slice(0, 40);
+  const today = homNay_();
+
+  // Validate đầu vào
+  if (!token) return { ok: false, msg: 'Thiếu mã QR. Hãy quét lại mã tại quầy.' };
+  if (!/^0\d{9}$/.test(sdt)) return { ok: false, msg: 'Số điện thoại phải đủ 10 số và bắt đầu bằng 0.' };
+  if (!ten) return { ok: false, msg: 'Vui lòng nhập tên của bạn.' };
+
+  // Token phải đúng ngày hôm nay và còn active
+  const qrHopLe = docBang_(TAB_QR).filter(function (r) {
+    return String(r.token) === token &&
+           String(r.date) === today &&
+           laActive_(r.active);
+  })[0];
+
+  if (!qrHopLe) return { ok: false, msg: 'Mã QR hết hạn. Hôm nay quét mã mới ở quầy nhé.' };
+
+  // Mỗi SĐT chỉ 1 yêu cầu/ngày
+  const cu = docBang_(TAB_PENDING).filter(function (r) {
+    return String(r.sdt) === sdt && String(r.ngay) === today;
+  })[0];
+
+  if (cu) {
+    const trangThai = String(cu.trang_thai);
+    if (trangThai === 'cho_xac_nhan') return { ok: false, msg: 'Đang chờ xác nhận. Không cần gửi lại.' };
+    if (trangThai === 'da_xac_nhan')  return { ok: false, msg: 'Hôm nay bạn đã tích điểm rồi.' };
+    return { ok: false, msg: 'Yêu cầu hôm nay bị từ chối. Mai quay lại nhé.' };
+  }
+
+  // Tạo pending mới
+  const id = 'p' + Date.now();
+  themDong_(TAB_PENDING, {
+    id: id,
+    sdt: sdt,
+    ten: ten,
+    token: token,
+    ngay: today,
+    gio: bayGio_(),
+    trang_thai: 'cho_xac_nhan',
+  });
+
+  return { ok: true, id: id, msg: 'Đã gửi yêu cầu, chờ chủ tiệm xác nhận' };
+}
+
+// 3. xacNhan — admin duyệt, +1 điểm
+function xacNhan_(body) {
+  const kiemTra = kiemTraAdmin_(body);
+  if (kiemTra) return kiemTra;
+
+  const id = String(body.id || '').trim();
+  if (!id) return { ok: false, msg: 'Thiếu id yêu cầu.' };
+
+  const shP = sheet_(TAB_PENDING);
+  const p = docBang_(TAB_PENDING).filter(function (r) {
+    return String(r.id) === id;
+  })[0];
+
+  if (!p) return { ok: false, msg: 'Không tìm thấy yêu cầu này.' };
+  if (String(p.trang_thai) !== 'cho_xac_nhan') {
+    return { ok: false, msg: 'Yêu cầu này đã được xử lý rồi.' };
+  }
+
+  // 1. Đánh dấu đã xác nhận
+  shP.getRange(p._row, cot_(TAB_PENDING, 'trang_thai')).setValue('da_xac_nhan');
+
+  // 2. Cộng điểm
+  const shU = sheet_(TAB_USERS);
+  const u = docBang_(TAB_USERS).filter(function (r) {
+    return String(r.sdt) === String(p.sdt);
+  })[0];
+
+  let diemMoi = 1;
+  if (u) {
+    diemMoi = (Number(u.diem_tong) || 0) + 1;
+    shU.getRange(u._row, cot_(TAB_USERS, 'diem_tong')).setValue(diemMoi);
+    shU.getRange(u._row, cot_(TAB_USERS, 'ten')).setValue(String(p.ten));
+  } else {
+    themDong_(TAB_USERS, {
+      sdt: String(p.sdt),
+      ten: String(p.ten),
+      diem_tong: 1,
+      ngay_dang_ky: homNay_(),
+    });
+  }
+
+  // 3. Ghi lịch sử
+  themDong_(TAB_TX, {
+    sdt: String(p.sdt),
+    ten: String(p.ten),
+    diem: 1,
+    ngay: homNay_(),
+    gio: bayGio_(),
+    token: String(p.token),
+    pending_id: id,
+  });
+
+  return { ok: true, msg: 'Đã xác nhận và cộng điểm (' + diemMoi + ' điểm)' };
+}
+
+// 4. tuChoi
+function tuChoi_(body) {
+  const kiemTra = kiemTraAdmin_(body);
+  if (kiemTra) return kiemTra;
+
+  const id = String(body.id || '').trim();
+  if (!id) return { ok: false, msg: 'Thiếu id yêu cầu.' };
+
+  const sh = sheet_(TAB_PENDING);
+  const p = docBang_(TAB_PENDING).filter(function (r) {
+    return String(r.id) === id;
+  })[0];
+
+  if (!p) return { ok: false, msg: 'Không tìm thấy yêu cầu này.' };
+  if (String(p.trang_thai) !== 'cho_xac_nhan') {
+    return { ok: false, msg: 'Yêu cầu này đã được xử lý rồi.' };
+  }
+
+  sh.getRange(p._row, cot_(TAB_PENDING, 'trang_thai')).setValue('tu_choi');
+  return { ok: true, msg: 'Đã từ chối' };
+}
+
+// 5. getPending — mới nhất trước
+function getPending_(body) {
+  const kiemTra = kiemTraAdmin_(body);
+  if (kiemTra) return kiemTra;
+
+  const data = docBang_(TAB_PENDING)
+    .filter(function (r) { return String(r.trang_thai) === 'cho_xac_nhan'; })
+    .map(function (r) {
+      return {
+        id: String(r.id),
+        sdt: String(r.sdt),
+        ten: String(r.ten),
+        ngay: String(r.ngay),
+        gio: String(r.gio),
+      };
+    })
+    .reverse();
+
+  return { ok: true, data: data };
+}
+
+// 6. getUsers — mảng các dòng [sdt, ten, diem_tong, ngay_dang_ky]
+function getUsers_(body) {
+  const kiemTra = kiemTraAdmin_(body);
+  if (kiemTra) return kiemTra;
+
+  const data = docBang_(TAB_USERS)
+    .map(function (r) {
+      return [String(r.sdt), String(r.ten), Number(r.diem_tong) || 0, String(r.ngay_dang_ky)];
+    })
+    .sort(function (a, b) { return b[2] - a[2]; });
+
+  return { ok: true, data: data };
+}
+
+// 7. getQRHomNay
+function getQRHomNay_() {
+  const today = homNay_();
+  const r = docBang_(TAB_QR).filter(function (x) {
+    return String(x.date) === today && laActive_(x.active);
+  })[0];
+
+  return r
+    ? { ok: true, token: String(r.token) }
+    : { ok: false, msg: 'Chưa có QR hôm nay' };
+}
+
+// 8. getTransactions — mảng [sdt, ten, diem, ngay, gio, token, pending_id]
+function getTransactions_(body) {
+  const kiemTra = kiemTraAdmin_(body);
+  if (kiemTra) return kiemTra;
+
+  const data = docBang_(TAB_TX)
+    .map(function (r) {
+      return [
+        String(r.sdt), String(r.ten), Number(r.diem) || 0,
+        String(r.ngay), String(r.gio), String(r.token), String(r.pending_id),
+      ];
+    })
+    .reverse();
+
+  return { ok: true, data: data };
+}
+
+// 9. getLichSu — KHÁCH tự tra lịch sử cắt của mình (không cần adminToken)
+// Khách chỉ biết SĐT của mình, trả đúng phần của SĐT đó.
+function getLichSu_(body) {
+  const sdt = String(body.sdt || '').replace(/\D/g, '');
+  if (!/^0\d{9}$/.test(sdt)) {
+    return { ok: false, msg: 'Số điện thoại phải đủ 10 số và bắt đầu bằng 0.' };
+  }
+
+  const u = docBang_(TAB_USERS).filter(function (r) {
+    return String(r.sdt) === sdt;
+  })[0];
+
+  // Chỉ lấy giao dịch đã được chủ tiệm xác nhận (transactions chỉ ghi khi xác nhận)
+  const tx = docBang_(TAB_TX).filter(function (r) {
+    return String(r.sdt) === sdt;
+  });
+
+  if (!u && !tx.length) {
+    return { ok: false, msg: 'Số này chưa có lần cắt nào trong hệ thống.' };
+  }
+
+  const lichSu = tx
+    .map(function (r) {
+      return { ngay: String(r.ngay), gio: String(r.gio) };
+    })
+    .reverse();   // mới nhất trước
+
+  const ten = u ? String(u.ten) : (tx.length ? String(tx[tx.length - 1].ten) : '');
+
+  return {
+    ok: true,
+    data: {
+      sdt: sdt,
+      ten: ten,
+      diem_tong: u ? (Number(u.diem_tong) || 0) : tx.length,
+      so_lan: tx.length,
+      lan_cuoi: lichSu.length ? lichSu[0] : null,
+      lich_su: lichSu,
+    },
+  };
+}
+
+/* =========================================================
+   6. KIỂM TRA PHỤ
+   ========================================================= */
+function kiemTraAdmin_(body) {
+  if (String(body.adminToken || '') !== TOKEN_ADMIN) {
+    return { ok: false, msg: 'Sai mật khẩu admin.' };
+  }
+  return null;
+}
+
+function laActive_(v) {
+  if (v === true || v === 1) return true;
+  const s = String(v).trim().toLowerCase();
+  return s === 'active' || s === 'true' || s === '1';
+}

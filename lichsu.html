@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111318">
+<title>Lịch sử cắt tóc — Tiệm cắt tóc</title>
+<style>
+  :root{
+    --bg:#0f1115; --card:#181b22; --card2:#1f232c; --line:#2b303b;
+    --ink:#eef0f4; --muted:#8f97a6; --gold:#f0b429; --gold-soft:#3a2f14;
+    --ok:#2ecc71; --bad:#ef5350; --radius:16px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    background:radial-gradient(120% 80% at 50% 0%, #1b1f27 0%, var(--bg) 55%) no-repeat, var(--bg);
+    min-height:100vh;color:var(--ink);
+    font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    padding:20px 16px 40px;display:flex;justify-content:center;
+  }
+  .wrap{width:100%;max-width:440px}
+
+  .brand{display:flex;align-items:center;gap:12px;margin-bottom:22px}
+  .brand .mark{
+    width:42px;height:42px;border-radius:12px;flex:0 0 auto;
+    background:linear-gradient(145deg,var(--gold),#b9821a);
+    display:grid;place-items:center;font-size:22px;
+    box-shadow:0 6px 18px rgba(240,180,41,.22);
+  }
+  .brand h1{font-size:17px;margin:0;font-weight:700}
+  .brand p{margin:2px 0 0;font-size:12.5px;color:var(--muted)}
+
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:20px;box-shadow:0 10px 30px rgba(0,0,0,.35);
+  }
+  .card + .card{margin-top:14px}
+  h2{font-size:17px;margin:0 0 6px;font-weight:700}
+  .sub{color:var(--muted);font-size:13.5px;margin:0 0 16px}
+
+  label{display:block;font-size:13px;font-weight:600;color:#c7cdd8;margin:0 0 7px}
+  input{
+    width:100%;padding:14px 15px;font-size:16.5px;color:var(--ink);
+    background:var(--card2);border:1px solid var(--line);border-radius:12px;
+    outline:none;transition:border-color .15s, box-shadow .15s;
+  }
+  input:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(240,180,41,.14)}
+  input::placeholder{color:#5f6879}
+  .err{color:var(--bad);font-size:12.5px;margin:8px 0 0;min-height:16px}
+
+  button{
+    font-family:inherit;font-size:16px;font-weight:700;color:#1a1405;
+    background:linear-gradient(180deg,#f5c246,var(--gold));
+    border:0;border-radius:12px;padding:15px 18px;width:100%;
+    margin-top:18px;cursor:pointer;transition:transform .08s, filter .15s;
+  }
+  button:active{transform:scale(.985);filter:brightness(.95)}
+  button:disabled{opacity:.55;cursor:not-allowed;transform:none}
+  button.ghost{
+    background:transparent;color:var(--ink);border:1px solid var(--line);
+    font-weight:600;font-size:14px;padding:12px;
+  }
+
+  /* ---------- thẻ tổng quan ---------- */
+  .who{display:flex;align-items:center;gap:14px;margin-bottom:16px}
+  .avatar{
+    width:52px;height:52px;border-radius:50%;flex:0 0 auto;
+    background:var(--gold-soft);border:1px solid rgba(240,180,41,.35);
+    display:grid;place-items:center;font-size:20px;font-weight:800;color:var(--gold);
+  }
+  .who .nm{font-size:16.5px;font-weight:700;margin:0}
+  .who .sd{font-size:12.5px;color:var(--muted);margin:2px 0 0}
+
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+  .stat{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:12px 10px;text-align:center}
+  .stat .v{font-size:19px;font-weight:800;color:var(--gold);line-height:1.2}
+  .stat .k{font-size:11px;color:var(--muted);margin-top:3px}
+
+  /* ---------- lịch ---------- */
+  .cal-head{display:flex;align-items:center;justify-content:space-between;margin:0 0 14px}
+  .cal-head .t{font-size:15px;font-weight:700}
+  .nav{display:flex;gap:8px}
+  .nav button{
+    width:36px;height:36px;padding:0;margin:0;border-radius:10px;
+    background:var(--card2);color:var(--ink);border:1px solid var(--line);
+    font-size:16px;font-weight:700;
+  }
+  .nav button:disabled{opacity:.35}
+
+  .grid7{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+  .dow{font-size:10.5px;color:var(--muted);text-align:center;font-weight:600;padding-bottom:2px}
+  .day{
+    aspect-ratio:1;border-radius:10px;display:grid;place-items:center;
+    font-size:13.5px;background:var(--card2);color:#b9c0cc;
+  }
+  .day.blank{background:transparent}
+  .day.has{
+    background:var(--gold-soft);color:var(--gold);font-weight:800;
+    border:1px solid rgba(240,180,41,.45);
+  }
+  .day.now{box-shadow:inset 0 0 0 1px var(--muted)}
+  .legend{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:12px;margin-top:14px}
+  .legend .sw{width:12px;height:12px;border-radius:4px;background:var(--gold-soft);border:1px solid rgba(240,180,41,.45)}
+
+  /* ---------- danh sách lần cắt ---------- */
+  .rows{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+  .row{
+    background:var(--card2);border:1px solid var(--line);border-radius:12px;
+    padding:12px 14px;display:flex;align-items:center;gap:12px;
+  }
+  .row .dot{width:8px;height:8px;border-radius:50%;background:var(--gold);flex:0 0 auto}
+  .row .d{flex:1;font-size:14px;font-weight:600}
+  .row .d small{display:block;color:var(--muted);font-size:11.5px;font-weight:500;margin-top:1px}
+  .row .tm{color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+  .empty{color:var(--muted);font-size:13px;text-align:center;padding:20px 0}
+
+  .foot{text-align:center;color:#525a68;font-size:11.5px;margin-top:22px}
+  .foot a{color:#7a8494;text-decoration:none}
+  .hidden{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="brand">
+    <div class="mark">✂</div>
+    <div>
+      <h1>LỊCH SỬ CẮT TÓC</h1>
+      <p>Xem lại những ngày bạn đã ghé tiệm</p>
+    </div>
+  </div>
+
+  <!-- ============ NHẬP SỐ ============ -->
+  <div id="view-nhap" class="card">
+    <h2>Nhập số điện thoại</h2>
+    <p class="sub">Xem ngày giờ những lần cắt và tổng điểm của bạn.</p>
+    <form id="form-tra" novalidate>
+      <label for="sdt">Số điện thoại</label>
+      <input id="sdt" type="tel" inputmode="numeric" maxlength="10"
+             autocomplete="tel" placeholder="09xxxxxxxx">
+      <p class="err" id="sdt-err"></p>
+      <button type="submit" id="btn-tra">Xem lịch sử</button>
+    </form>
+  </div>
+
+  <!-- ============ KẾT QUẢ ============ -->
+  <div id="view-kq" class="hidden">
+
+    <div class="card">
+      <div class="who">
+        <div class="avatar" id="kq-avatar">A</div>
+        <div style="flex:1;min-width:0">
+          <p class="nm" id="kq-ten">—</p>
+          <p class="sd" id="kq-sdt">—</p>
+        </div>
+      </div>
+      <div class="stats">
+        <div class="stat"><div class="v" id="kq-diem">0</div><div class="k">Điểm</div></div>
+        <div class="stat"><div class="v" id="kq-lan">0</div><div class="k">Lần cắt</div></div>
+        <div class="stat"><div class="v" id="kq-cuoi" style="font-size:14px">—</div><div class="k">Lần cuối</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="cal-head">
+        <div class="t" id="cal-title">Tháng</div>
+        <div class="nav">
+          <button type="button" id="btn-prev">‹</button>
+          <button type="button" id="btn-next">›</button>
+        </div>
+      </div>
+      <div class="grid7" id="cal-dow"></div>
+      <div class="grid7" id="cal-days" style="margin-top:6px"></div>
+      <div class="legend"><span class="sw"></span><span>Ngày đã cắt tóc</span></div>
+    </div>
+
+    <div class="card">
+      <h2 style="font-size:15px">Các lần cắt</h2>
+      <div class="rows" id="ds-lan"></div>
+    </div>
+
+    <button class="ghost" id="btn-doi" style="margin-top:14px">Tra số khác</button>
+  </div>
+
+  <p class="foot"><a href="index.html">← Về trang tích điểm</a></p>
+</div>
+
+<script src="api.js"></script>
+<script>
+/* =========================================================
+   TRANG LỊCH SỬ (lichsu.html)
+   Khách nhập SĐT -> goiAPI('getLichSu') -> hiện:
+     - tổng điểm, số lần cắt, lần cuối
+     - lịch tháng (ngày nào đã cắt)
+     - danh sách từng lần: ngày, thứ, giờ
+   Không cần đăng nhập. SĐT lưu localStorage để mở lại nhanh.
+   ========================================================= */
+
+const $ = (id) => document.getElementById(id);
+const KEY_SDT = 'khach_sdt';
+const THU = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+const THU_DAY = ['Chủ nhật', 'Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy'];
+
+let duLieu = null;      // data trả về từ getLichSu
+let ngayCoSet = new Set();  // 'YYYY-MM-DD' những ngày đã cắt
+let thangXem = null;    // {y, m}  (m: 0-11)
+
+/* ---------- đọc tham số ---------- */
+(function khoiDong() {
+  const thamSo = new URLSearchParams(location.search);
+  const sdtUrl = (thamSo.get('sdt') || '').replace(/\D/g, '');
+  const sdtLuu = (localStorage.getItem(KEY_SDT) || '').replace(/\D/g, '');
+  const sdt = sdtUrl || sdtLuu;
+
+  if (sdt) {
+    $('sdt').value = sdt;
+    tra(sdt);       // mở là thấy lịch luôn
+  }
+})();
+
+/* ---------- tra cứu ---------- */
+$('form-tra').addEventListener('submit', (ev) => {
+  ev.preventDefault();
+  const sdt = $('sdt').value.replace(/\D/g, '');
+  if (!hopLeSDT(sdt)) {
+    $('sdt-err').textContent = 'Số điện thoại phải đủ 10 số và bắt đầu bằng 0.';
+    return;
+  }
+  $('sdt-err').textContent = '';
+  tra(sdt);
+});
+
+async function tra(sdt) {
+  const nut = $('btn-tra');
+  nut.disabled = true;
+  nut.textContent = 'Đang tìm…';
+
+  try {
+    const kq = await goiAPI('getLichSu', { sdt: sdt });
+
+    if (!kq.ok) {
+      $('sdt-err').textContent = kq.msg || 'Không tìm thấy dữ liệu.';
+      $('view-kq').classList.add('hidden');
+      $('view-nhap').classList.remove('hidden');
+      return;
+    }
+
+    duLieu = kq.data;
+    localStorage.setItem(KEY_SDT, sdt);
+    veKetQua();
+  } catch (err) {
+    $('sdt-err').textContent = err.message;
+  } finally {
+    nut.disabled = false;
+    nut.textContent = 'Xem lịch sử';
+  }
+}
+
+/* ---------- vẽ toàn bộ ---------- */
+function veKetQua() {
+  const d = duLieu;
+  $('view-nhap').classList.add('hidden');
+  $('view-kq').classList.remove('hidden');
+
+  $('kq-avatar').textContent = (d.ten || '?').trim().charAt(0).toUpperCase();
+  $('kq-ten').textContent = d.ten || 'Khách';
+  $('kq-sdt').textContent = dinhDangSDT(d.sdt);
+  $('kq-diem').textContent = d.diem_tong;
+  $('kq-lan').textContent = d.so_lan;
+  $('kq-cuoi').textContent = d.lan_cuoi ? ngan(d.lan_cuoi.ngay) : '—';
+
+  // tập ngày đã cắt
+  ngayCoSet = new Set((d.lich_su || []).map((x) => x.ngay));
+
+  // mở lịch ở tháng của lần cắt gần nhất (hoặc tháng hiện tại)
+  const goc = d.lan_cuoi ? parseNgay(d.lan_cuoi.ngay) : new Date();
+  thangXem = { y: goc.getFullYear(), m: goc.getMonth() };
+
+  veLich();
+  veDanhSach();
+}
+
+/* ---------- lịch tháng ---------- */
+function veLich() {
+  // hàng thứ
+  if (!$('cal-dow').children.length) {
+    $('cal-dow').innerHTML = THU.map((t) => `<div class="dow">${t}</div>`).join('');
+  }
+
+  $('cal-title').textContent = 'Tháng ' + (thangXem.m + 1) + '/' + thangXem.y;
+
+  const dau = new Date(thangXem.y, thangXem.m, 1);
+  const soNgay = new Date(thangXem.y, thangXem.m + 1, 0).getDate();
+  // JS: 0=CN..6=T7 -> đổi sang cột bắt đầu từ Thứ hai
+  const lech = (dau.getDay() + 6) % 7;
+
+  const homNayStr = homNay();
+  const o = [];
+
+  for (let i = 0; i < lech; i++) o.push('<div class="day blank"></div>');
+
+  for (let ng = 1; ng <= soNgay; ng++) {
+    const khoa = thangXem.y + '-' + pad(thangXem.m + 1) + '-' + pad(ng);
+    const cls = ['day'];
+    if (ngayCoSet.has(khoa)) cls.push('has');
+    if (khoa === homNayStr) cls.push('now');
+    o.push('<div class="' + cls.join(' ') + '">' + ng + '</div>');
+  }
+
+  $('cal-days').innerHTML = o.join('');
+
+  // giới hạn nút điều hướng: từ tháng cũ nhất có dữ liệu đến tháng hiện tại
+  const dsNgay = Array.from(ngayCoSet).sort();
+  const mocCu = dsNgay.length ? parseNgay(dsNgay[0]) : new Date();
+  const homNayD = new Date();
+  const chiSoNay = thangXem.y * 12 + thangXem.m;
+  $('btn-prev').disabled = chiSoNay <= mocCu.getFullYear() * 12 + mocCu.getMonth();
+  $('btn-next').disabled = chiSoNay >= homNayD.getFullYear() * 12 + homNayD.getMonth();
+}
+
+$('btn-prev').addEventListener('click', () => {
+  const i = thangXem.y * 12 + thangXem.m - 1;
+  thangXem = { y: Math.floor(i / 12), m: i % 12 };
+  veLich();
+});
+
+$('btn-next').addEventListener('click', () => {
+  const i = thangXem.y * 12 + thangXem.m + 1;
+  thangXem = { y: Math.floor(i / 12), m: i % 12 };
+  veLich();
+});
+
+/* ---------- danh sách lần cắt ---------- */
+function veDanhSach() {
+  const ds = duLieu.lich_su || [];
+  $('ds-lan').innerHTML = ds.length
+    ? ds.map((x) => {
+        const dt = parseNgay(x.ngay);
+        return `<div class="row">
+          <span class="dot"></span>
+          <div class="d">${esc(ngayDayDu(x.ngay))}<small>${esc(THU_DAY[dt.getDay()])}</small></div>
+          <div class="tm">${esc((x.gio || '').slice(0, 5))}</div>
+        </div>`;
+      }).join('')
+    : '<div class="empty">Chưa có lần cắt nào.</div>';
+}
+
+/* ---------- tra số khác ---------- */
+$('btn-doi').addEventListener('click', () => {
+  $('view-kq').classList.add('hidden');
+  $('view-nhap').classList.remove('hidden');
+  $('sdt-err').textContent = '';
+  $('sdt').focus();
+});
+
+/* ---------- tiện ích ngày ---------- */
+function pad(n) { return String(n).padStart(2, '0'); }
+
+function parseNgay(s) {
+  const m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!m) return new Date();
+  return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+}
+
+// 2026-12-15 -> 15/12
+function ngan(s) {
+  const m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+  return m ? m[3] + '/' + m[2] : String(s || '');
+}
+
+// 2026-12-15 -> 15/12/2026
+function ngayDayDu(s) {
+  const m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+  return m ? m[3] + '/' + m[2] + '/' + m[1] : String(s || '');
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111318">
+<title>Quản trị — Tích điểm cắt tóc</title>
+<style>
+  :root{
+    --bg:#0f1115; --card:#181b22; --card2:#1f232c; --line:#2b303b;
+    --ink:#eef0f4; --muted:#8f97a6; --gold:#f0b429; --gold-soft:#3a2f14;
+    --ok:#2ecc71; --bad:#ef5350; --radius:16px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    background:radial-gradient(120% 80% at 50% 0%, #1b1f27 0%, var(--bg) 55%) no-repeat, var(--bg);
+    min-height:100vh;color:var(--ink);
+    font:15.5px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    padding:18px 14px 60px;display:flex;justify-content:center;
+  }
+  .wrap{width:100%;max-width:760px}
+  .hidden{display:none!important}
+
+  /* ---------- thương hiệu ---------- */
+  .brand{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+  .brand .mark{
+    width:40px;height:40px;border-radius:12px;flex:0 0 auto;
+    background:linear-gradient(145deg,var(--gold),#b9821a);
+    display:grid;place-items:center;font-size:20px;
+    box-shadow:0 6px 18px rgba(240,180,41,.22);
+  }
+  .brand h1{font-size:16px;margin:0;font-weight:700}
+  .brand p{margin:2px 0 0;font-size:12px;color:var(--muted)}
+  .brand .spacer{flex:1}
+  .btn-mini{
+    background:transparent;border:1px solid var(--line);color:var(--muted);
+    font-family:inherit;font-size:12.5px;padding:8px 12px;border-radius:9px;cursor:pointer;
+  }
+  .btn-mini:active{background:var(--card2)}
+
+  /* ---------- thẻ ---------- */
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:18px;box-shadow:0 10px 30px rgba(0,0,0,.32);
+  }
+  .card + .card{margin-top:14px}
+  .card-head{display:flex;align-items:center;gap:10px;margin-bottom:4px}
+  .card-head h2{font-size:15.5px;margin:0;font-weight:700;flex:1}
+  .sub{color:var(--muted);font-size:13px;margin:0 0 14px}
+  .badge{
+    background:var(--gold);color:#1a1405;font-size:12px;font-weight:800;
+    padding:2px 9px;border-radius:20px;min-width:24px;text-align:center;
+  }
+  .badge.zero{background:var(--card2);color:var(--muted)}
+
+  /* ---------- ô nhập / nút ---------- */
+  label{display:block;font-size:12.5px;font-weight:600;color:#c7cdd8;margin:0 0 7px}
+  input{
+    width:100%;padding:13px 14px;font-size:15.5px;color:var(--ink);
+    background:var(--card2);border:1px solid var(--line);border-radius:11px;
+    outline:none;transition:border-color .15s, box-shadow .15s;
+  }
+  input:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(240,180,41,.14)}
+  input::placeholder{color:#5f6879}
+
+  button.primary{
+    font-family:inherit;font-size:15px;font-weight:700;color:#1a1405;
+    background:linear-gradient(180deg,#f5c246,var(--gold));
+    border:0;border-radius:11px;padding:13px 18px;cursor:pointer;width:100%;
+    transition:transform .08s, filter .15s;
+  }
+  button.primary:active{transform:scale(.985);filter:brightness(.95)}
+  button.primary:disabled{opacity:.55;cursor:not-allowed;transform:none}
+  button.ghost{
+    background:transparent;color:var(--ink);border:1px solid var(--line);
+    font-family:inherit;font-size:13.5px;font-weight:600;
+    border-radius:11px;padding:11px 16px;cursor:pointer;
+  }
+  button.ghost:active{background:var(--card2)}
+  .row-btn{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+  .row-btn > *{flex:1;min-width:130px}
+  .err{color:var(--bad);font-size:12.5px;margin:8px 0 0;min-height:15px}
+
+  /* ---------- QR ---------- */
+  .qr-box{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start;margin-top:14px}
+  #qr-canvas{
+    background:#fff;border-radius:12px;padding:12px;flex:0 0 auto;
+    display:grid;place-items:center;min-width:220px;min-height:220px;cursor:pointer;
+  }
+  #qr-canvas img,#qr-canvas canvas{display:block;width:220px;height:220px}
+  .qr-meta{flex:1;min-width:190px}
+  .token-line{
+    background:var(--card2);border:1px dashed var(--line);border-radius:10px;
+    padding:11px 13px;font:700 14px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;
+    word-break:break-all;color:var(--gold);margin-bottom:10px;letter-spacing:1px;
+  }
+  .hint{color:var(--muted);font-size:12px;line-height:1.5;margin:0}
+  .warn{color:var(--bad);font-size:12px;line-height:1.5;margin:8px 0 0}
+
+  /* ---------- QR toàn màn hình (khách quét bằng camera điện thoại) ---------- */
+  #qr-full{
+    position:fixed;inset:0;background:#fff;z-index:120;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:16px;padding:28px;cursor:pointer;
+  }
+  #qr-full.hidden{display:none!important}
+  #qr-full .holder{background:#fff;display:grid;place-items:center}
+  #qr-full .holder img,#qr-full .holder canvas{
+    display:block;width:min(80vmin,520px)!important;height:min(80vmin,520px)!important;
+  }
+  #qr-full .t1{color:#111;font-size:17px;font-weight:800;margin:0;letter-spacing:.3px;text-align:center}
+  #qr-full .t2{color:#777;font-size:12.5px;margin:0;text-align:center;max-width:320px}
+  #qr-full .close{
+    position:absolute;top:16px;right:16px;background:#efefef;color:#333;border:0;
+    border-radius:10px;padding:9px 15px;font-family:inherit;font-size:13px;
+    font-weight:700;cursor:pointer;width:auto;margin:0;
+  }
+
+  /* ---------- danh sách ---------- */
+  .list{display:flex;flex-direction:column;gap:9px;margin-top:12px}
+  .item{
+    background:var(--card2);border:1px solid var(--line);border-radius:12px;
+    padding:12px 13px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;
+  }
+  .item .who{flex:1;min-width:150px}
+  .item .name{font-weight:700;font-size:14.5px;margin:0 0 2px}
+  .item .meta{color:var(--muted);font-size:12.5px;margin:0}
+  .item .acts{display:flex;gap:8px}
+  .btn-ok,.btn-no{
+    font-family:inherit;font-size:13px;font-weight:700;border:0;border-radius:9px;
+    padding:11px 15px;cursor:pointer;
+  }
+  .btn-ok{background:var(--ok);color:#07230f}
+  .btn-no{background:transparent;color:var(--bad);border:1px solid rgba(239,83,80,.45)}
+  .btn-ok:disabled,.btn-no:disabled{opacity:.5;cursor:not-allowed}
+  .empty{color:var(--muted);font-size:13px;text-align:center;padding:22px 0}
+
+  .tbl{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:12px}
+  .tbl th{
+    text-align:left;color:var(--muted);font-size:11.5px;font-weight:600;
+    text-transform:uppercase;letter-spacing:.4px;padding:0 8px 8px;
+    border-bottom:1px solid var(--line);
+  }
+  .tbl td{padding:10px 8px;border-bottom:1px solid rgba(43,48,59,.6)}
+  .tbl tr:last-child td{border-bottom:0}
+  .tbl td.num{text-align:right;font-weight:700;color:var(--gold);white-space:nowrap}
+  .tbl td.right{text-align:right;white-space:nowrap;color:var(--muted)}
+  .tbl .ten{font-weight:600}
+  .scroll{max-height:340px;overflow:auto;-webkit-overflow-scrolling:touch}
+
+  /* ---------- toast ---------- */
+  #toast{
+    position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);
+    background:#22262f;border:1px solid var(--line);color:var(--ink);
+    padding:12px 18px;border-radius:11px;font-size:13.5px;font-weight:600;
+    box-shadow:0 12px 30px rgba(0,0,0,.5);opacity:0;pointer-events:none;
+    transition:opacity .2s, transform .2s;max-width:calc(100vw - 40px);
+    text-align:center;z-index:200;
+  }
+  #toast.show{opacity:1;transform:translate(-50%,0)}
+  #toast.ok{border-color:rgba(46,204,113,.5)}
+  #toast.bad{border-color:rgba(239,83,80,.5)}
+
+  .foot{text-align:center;color:#525a68;font-size:11.5px;margin-top:20px}
+  @media (max-width:420px){
+    .qr-box{justify-content:center}
+    #qr-canvas img,#qr-canvas canvas{width:200px;height:200px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="brand">
+    <div class="mark">✂</div>
+    <div>
+      <h1>QUẢN TRỊ TIỆM</h1>
+      <p>Tạo QR · Duyệt điểm</p>
+    </div>
+    <div class="spacer"></div>
+    <button class="btn-mini hidden" id="btn-logout">Đăng xuất</button>
+  </div>
+
+  <!-- ============ ĐĂNG NHẬP ============ -->
+  <div id="view-login" class="card">
+    <h2 style="font-size:16px;margin:0 0 6px">Đăng nhập</h2>
+    <p class="sub">Nhập mật khẩu admin để vào trang quản trị.</p>
+    <form id="form-login" novalidate>
+      <label for="mk">Mật khẩu admin</label>
+      <input id="mk" type="password" autocomplete="current-password" placeholder="••••••••">
+      <p class="err" id="mk-err"></p>
+      <button class="primary" type="submit" id="btn-login">Vào quản trị</button>
+    </form>
+    <p class="hint hidden" id="demo-hint" style="margin-top:12px">
+      Chế độ DEMO: nhập <b>demo</b>. Dữ liệu lưu tạm trên máy này.
+    </p>
+  </div>
+
+  <!-- ============ KHU QUẢN TRỊ ============ -->
+  <div id="view-main" class="hidden">
+
+    <!-- 1. QR hôm nay -->
+    <div class="card">
+      <div class="card-head"><h2>Mã QR hôm nay</h2></div>
+      <p class="sub" id="qr-sub">Tạo mã rồi đưa màn hình cho khách quét.</p>
+
+      <button class="primary" id="btn-tao-qr">Tạo mã QR hôm nay</button>
+
+      <div class="qr-box hidden" id="qr-box">
+        <div id="qr-canvas" title="Bấm để phóng to"></div>
+        <div class="qr-meta">
+          <div class="token-line" id="token-line">—</div>
+          <div class="row-btn" style="margin-top:0">
+            <button class="ghost" id="btn-phong-to"
+                    style="border-color:rgba(240,180,41,.5);color:var(--gold)">Phóng to QR</button>
+            <button class="ghost" id="btn-tai-qr">Tải ảnh QR</button>
+            <button class="ghost" id="btn-copy-link">Copy link</button>
+          </div>
+          <p class="hint" style="margin-top:10px">
+            Bấm vào mã để phóng to toàn màn hình, đưa điện thoại về phía khách.
+            Mã hết hạn sau ngày hôm nay.
+          </p>
+          <p class="warn hidden" id="qr-warn"></p>
+        </div>
+      </div>
+
+      <div style="margin-top:16px">
+        <label for="base-url">Địa chỉ web khách (dùng để tạo link trong QR)</label>
+        <input id="base-url" type="text" placeholder="https://ten-web.vercel.app/">
+        <p class="hint" style="margin-top:7px">Sửa nếu web đặt ở đường dẫn khác. Đã tự lưu.</p>
+      </div>
+    </div>
+
+    <!-- 2. Chờ xác nhận -->
+    <div class="card">
+      <div class="card-head">
+        <h2>Yêu cầu chờ xác nhận</h2>
+        <span class="badge zero" id="pending-count">0</span>
+        <button class="btn-mini" id="btn-refresh">Làm mới</button>
+      </div>
+      <p class="sub">Tự cập nhật mỗi 10 giây.</p>
+      <div class="list" id="pending-list">
+        <div class="empty">Chưa có yêu cầu nào.</div>
+      </div>
+    </div>
+
+    <!-- 3. Đã xác nhận hôm nay -->
+    <div class="card">
+      <div class="card-head">
+        <h2>Đã xác nhận hôm nay</h2>
+        <span class="badge zero" id="today-count">0</span>
+      </div>
+      <div class="scroll">
+        <table class="tbl">
+          <thead><tr><th>Tên</th><th>SĐT</th><th class="right">Giờ</th></tr></thead>
+          <tbody id="today-body">
+            <tr><td colspan="3" class="empty">Chưa có.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 4. Khách + tổng điểm -->
+    <div class="card">
+      <div class="card-head"><h2>Danh sách khách &amp; tổng điểm</h2></div>
+      <div class="scroll">
+        <table class="tbl">
+          <thead><tr><th>Tên</th><th>SĐT</th><th class="num">Điểm</th></tr></thead>
+          <tbody id="users-body">
+            <tr><td colspan="3" class="empty">Chưa có khách nào.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 5. Lịch sử -->
+    <div class="card">
+      <div class="card-head">
+        <h2>Lịch sử cộng điểm</h2>
+        <button class="btn-mini" id="btn-lich-su">Xem</button>
+      </div>
+      <div class="scroll hidden" id="tx-wrap">
+        <table class="tbl">
+          <thead><tr><th>Tên</th><th>Ngày</th><th class="right">Giờ</th><th class="num">Điểm</th></tr></thead>
+          <tbody id="tx-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <p class="foot">Dữ liệu lưu trên Google Sheets · Bấm "Đăng xuất" khi dùng máy chung</p>
+  </div>
+</div>
+
+<!-- QR toàn màn hình -->
+<div id="qr-full" class="hidden">
+  <button class="close" id="btn-dong-full">Đóng</button>
+  <div class="holder" id="qr-full-holder"></div>
+  <p class="t1">QUÉT MÃ ĐỂ TÍCH ĐIỂM</p>
+  <p class="t2">Mở Camera điện thoại, chĩa vào mã này rồi bấm vào dòng thông báo hiện ra.</p>
+</div>
+
+<div id="toast"></div>
+
+<script src="qrcode.min.js"></script>
+<script src="api.js"></script>
+<script>
+/* =========================================================
+   TRANG QUẢN TRỊ (admin.html) — theo tài liệu Phần 8
+   1. Mật khẩu admin lưu localStorage
+   2. Tạo QR hôm nay (taoQR) -> hiện QR to, tải PNG, phóng to
+   3. Pending tự làm mới 10 giây -> Xác nhận / Từ chối
+   4. Bảng đã xác nhận hôm nay + khách & tổng điểm + lịch sử
+   Dữ liệu getUsers / getTransactions là MẢNG theo đúng tài liệu.
+   ========================================================= */
+
+const $ = (id) => document.getElementById(id);
+const KEY_MK = 'admin_token';
+const KEY_BASE = 'admin_base_url';
+const CHU_KY_REFRESH = 10000;   // 10 giây
+
+let mkAdmin = localStorage.getItem(KEY_MK) || '';
+let chuKy = null;
+let linkQR = '';
+let tokenQR = '';
+let wakeLock = null;
+
+/* ---------- toast ---------- */
+let toastTimer = null;
+function toast(msg, loai) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.className = 'show ' + (loai || '');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.className = ''; }, 2800);
+}
+
+/* ---------- vào / ra ---------- */
+function vaoQuanTri() {
+  $('view-login').classList.add('hidden');
+  $('view-main').classList.remove('hidden');
+  $('btn-logout').classList.remove('hidden');
+  if (DEMO_MODE) $('demo-hint').classList.remove('hidden');
+
+  $('base-url').value = localStorage.getItem(KEY_BASE) || diaChiMacDinh();
+
+  taiQRHomNay();
+  taiTatCa();
+  batDauChuKy();
+}
+
+function thoatQuanTri() {
+  localStorage.removeItem(KEY_MK);
+  mkAdmin = '';
+  dungChuKy();
+  dongFullQR();
+  $('view-main').classList.add('hidden');
+  $('btn-logout').classList.add('hidden');
+  $('view-login').classList.remove('hidden');
+  $('mk').value = '';
+  $('mk-err').textContent = '';
+}
+
+/* ---------- đăng nhập ---------- */
+$('form-login').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const mk = $('mk').value.trim();
+  $('mk-err').textContent = '';
+
+  if (!mk) { $('mk-err').textContent = 'Nhập mật khẩu admin.'; return; }
+
+  const nut = $('btn-login');
+  nut.disabled = true;
+  nut.textContent = 'Đang kiểm tra…';
+
+  try {
+    // getPending cần adminToken -> dùng để xác thực mật khẩu
+    const kq = await goiAPI('getPending', { adminToken: mk });
+    if (!kq.ok) {
+      $('mk-err').textContent = kq.msg || 'Sai mật khẩu admin.';
+      return;
+    }
+    mkAdmin = mk;
+    localStorage.setItem(KEY_MK, mk);
+    vaoQuanTri();
+    toast('Đăng nhập thành công', 'ok');
+  } catch (err) {
+    $('mk-err').textContent = err.message;
+  } finally {
+    nut.disabled = false;
+    nut.textContent = 'Vào quản trị';
+  }
+});
+
+$('btn-logout').addEventListener('click', () => {
+  thoatQuanTri();
+  toast('Đã đăng xuất');
+});
+
+/* ---------- địa chỉ web khách ---------- */
+function diaChiMacDinh() {
+  const thuMuc = location.pathname.replace(/[^/]*$/, '');   // /admin.html -> /
+  return location.origin + thuMuc;
+}
+
+function layBase() {
+  let base = $('base-url').value.trim() || diaChiMacDinh();
+  if (!/\/$/.test(base)) base += '/';
+  return base;
+}
+
+function laDiaChiNoiBo(base) {
+  try {
+    const h = new URL(base).hostname;
+    return h === 'localhost' || h === '127.0.0.1' || h === '0.0.0.0' || /^192\.168\.|^10\.|^172\.(1[6-9]|2\d|3[01])\./.test(h);
+  } catch (e) {
+    return true;
+  }
+}
+
+$('base-url').addEventListener('change', () => {
+  const base = layBase();
+  $('base-url').value = base;
+  localStorage.setItem(KEY_BASE, base);
+  if (tokenQR) veQR(tokenQR);
+});
+
+/* ---------- QR ---------- */
+async function taiQRHomNay() {
+  try {
+    const kq = await goiAPI('getQRHomNay');
+    if (kq.ok && kq.token) {
+      veQR(kq.token);
+    } else {
+      $('qr-box').classList.add('hidden');
+      $('qr-sub').textContent = 'Hôm nay chưa tạo mã. Bấm nút bên dưới để tạo.';
+    }
+  } catch (err) {
+    $('qr-sub').textContent = err.message;
+  }
+}
+
+$('btn-tao-qr').addEventListener('click', async () => {
+  const nut = $('btn-tao-qr');
+  nut.disabled = true;
+  nut.textContent = 'Đang tạo…';
+  try {
+    const kq = await goiAPI('taoQR', { adminToken: mkAdmin });
+    if (kq.ok) {
+      veQR(kq.token);
+      toast('Đã tạo mã QR hôm nay', 'ok');
+    } else {
+      toast(kq.msg || 'Không tạo được mã QR', 'bad');
+    }
+  } catch (err) {
+    toast(err.message, 'bad');
+  } finally {
+    nut.disabled = false;
+    nut.textContent = 'Tạo mã QR hôm nay';
+  }
+});
+
+function veQR(token) {
+  tokenQR = token;
+  const base = layBase();
+  linkQR = base + 'index.html?token=' + encodeURIComponent(token);
+
+  const box = $('qr-canvas');
+  box.innerHTML = '';
+  new QRCode(box, {
+    text: linkQR,
+    width: 440,
+    height: 440,
+    colorDark: '#111318',
+    colorLight: '#ffffff',
+    correctLevel: QRCode.CorrectLevel.M,
+  });
+
+  $('token-line').textContent = token;
+  $('qr-sub').textContent = 'Đưa màn hình này cho khách quét.';
+  $('qr-box').classList.remove('hidden');
+
+  const warn = $('qr-warn');
+  if (laDiaChiNoiBo(base)) {
+    warn.textContent = 'Đang dùng địa chỉ nội bộ (' + base + '). Điện thoại khách quét mã này sẽ KHÔNG mở được. Deploy lên Vercel rồi điền link thật vào ô bên dưới.';
+    warn.classList.remove('hidden');
+  } else {
+    warn.classList.add('hidden');
+  }
+
+  // Nếu đang mở màn phóng to thì vẽ lại cho khớp
+  if (!$('qr-full').classList.contains('hidden')) veQRFull();
+}
+
+/* ---------- QR toàn màn hình ---------- */
+function veQRFull() {
+  const holder = $('qr-full-holder');
+  holder.innerHTML = '';
+  new QRCode(holder, {
+    text: linkQR,
+    width: 900,
+    height: 900,
+    colorDark: '#000000',
+    colorLight: '#ffffff',
+    correctLevel: QRCode.CorrectLevel.M,
+  });
+}
+
+async function moFullQR() {
+  if (!linkQR) { toast('Chưa có mã QR', 'bad'); return; }
+  veQRFull();
+  $('qr-full').classList.remove('hidden');
+
+  // Giữ màn hình sáng khi đang đưa máy cho khách quét
+  try {
+    if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen');
+  } catch (e) { /* trình duyệt không hỗ trợ hoặc bị từ chối */ }
+}
+
+function dongFullQR() {
+  $('qr-full').classList.add('hidden');
+  $('qr-full-holder').innerHTML = '';
+  if (wakeLock) {
+    wakeLock.release().catch(() => {});
+    wakeLock = null;
+  }
+}
+
+$('btn-phong-to').addEventListener('click', moFullQR);
+$('qr-canvas').addEventListener('click', moFullQR);
+$('qr-full').addEventListener('click', dongFullQR);
+$('btn-dong-full').addEventListener('click', (ev) => { ev.stopPropagation(); dongFullQR(); });
+
+/* ---------- tải ảnh / copy link ---------- */
+$('btn-tai-qr').addEventListener('click', () => {
+  const canvas = $('qr-canvas').querySelector('canvas');
+  if (!canvas) { toast('Chưa có mã QR để tải', 'bad'); return; }
+  const a = document.createElement('a');
+  a.download = 'qr-tich-diem-' + homNay() + '.png';
+  a.href = canvas.toDataURL('image/png');
+  a.click();
+  toast('Đã tải ảnh QR', 'ok');
+});
+
+$('btn-copy-link').addEventListener('click', async () => {
+  if (!linkQR) { toast('Chưa có mã QR', 'bad'); return; }
+  try {
+    await navigator.clipboard.writeText(linkQR);
+    toast('Đã copy link', 'ok');
+  } catch (e) {
+    prompt('Copy link dưới đây:', linkQR);   // trình duyệt chặn clipboard
+  }
+});
+
+/* ---------- danh sách chờ ---------- */
+async function taiPending(imLang) {
+  try {
+    const kq = await goiAPI('getPending', { adminToken: mkAdmin });
+    if (!kq.ok) {
+      if (!imLang) toast(kq.msg || 'Không tải được danh sách', 'bad');
+      if (String(kq.msg || '').toLowerCase().indexOf('mật khẩu') >= 0) thoatQuanTri();
+      return;
+    }
+    vePending(kq.data || []);
+  } catch (err) {
+    if (!imLang) toast(err.message, 'bad');
+  }
+}
+
+function vePending(ds) {
+  const box = $('pending-list');
+  const badge = $('pending-count');
+  badge.textContent = ds.length;
+  badge.className = 'badge' + (ds.length ? '' : ' zero');
+
+  if (!ds.length) {
+    box.innerHTML = '<div class="empty">Chưa có yêu cầu nào.</div>';
+    return;
+  }
+
+  box.innerHTML = ds.map((p) => `
+    <div class="item">
+      <div class="who">
+        <p class="name">${esc(p.ten)}</p>
+        <p class="meta">${esc(dinhDangSDT(p.sdt))} · ${esc(p.gio || '')} · ${esc(ngayVN(p.ngay))}</p>
+      </div>
+      <div class="acts">
+        <button class="btn-ok" data-ok="${esc(p.id)}">Xác nhận</button>
+        <button class="btn-no" data-no="${esc(p.id)}">Từ chối</button>
+      </div>
+    </div>`).join('');
+}
+
+$('pending-list').addEventListener('click', async (ev) => {
+  const nutOk = ev.target.closest('[data-ok]');
+  const nutNo = ev.target.closest('[data-no]');
+  if (!nutOk && !nutNo) return;
+
+  const nut = nutOk || nutNo;
+  const id = nutOk ? nutOk.dataset.ok : nutNo.dataset.no;
+  const laXacNhan = !!nutOk;
+
+  nut.disabled = true;
+  const chuCu = nut.textContent;
+  nut.textContent = '…';
+
+  try {
+    const kq = await goiAPI(laXacNhan ? 'xacNhan' : 'tuChoi', { adminToken: mkAdmin, id });
+    toast(kq.msg || (kq.ok ? 'Xong' : 'Có lỗi'), kq.ok ? 'ok' : 'bad');
+    await taiTatCa();
+  } catch (err) {
+    toast(err.message, 'bad');
+    nut.disabled = false;
+    nut.textContent = chuCu;
+  }
+});
+
+/* ---------- bảng khách (data là mảng) ---------- */
+async function taiUsers() {
+  try {
+    const kq = await goiAPI('getUsers', { adminToken: mkAdmin });
+    if (!kq.ok) return;
+    const ds = kq.data || [];   // [[sdt, ten, diem_tong, ngay_dang_ky], ...]
+    $('users-body').innerHTML = ds.length
+      ? ds.map((u) => `<tr>
+          <td class="ten">${esc(u[1])}</td>
+          <td>${esc(dinhDangSDT(u[0]))}</td>
+          <td class="num">${esc(u[2])}</td>
+        </tr>`).join('')
+      : '<tr><td colspan="3" class="empty">Chưa có khách nào.</td></tr>';
+  } catch (err) { /* im lặng, lần sau thử lại */ }
+}
+
+/* ---------- lịch sử + đã xác nhận hôm nay ---------- */
+async function taiGiaoDich() {
+  try {
+    const kq = await goiAPI('getTransactions', { adminToken: mkAdmin });
+    if (!kq.ok) return;
+    const ds = kq.data || [];   // [[sdt, ten, diem, ngay, gio, token, pending_id], ...]
+    const today = homNay();
+    const homNayDs = ds.filter((t) => String(t[3]) === today);
+
+    $('today-count').textContent = homNayDs.length;
+    $('today-count').className = 'badge' + (homNayDs.length ? '' : ' zero');
+
+    $('today-body').innerHTML = homNayDs.length
+      ? homNayDs.map((t) => `<tr>
+          <td class="ten">${esc(t[1])}</td>
+          <td>${esc(dinhDangSDT(t[0]))}</td>
+          <td class="right">${esc(t[4] || '')}</td>
+        </tr>`).join('')
+      : '<tr><td colspan="3" class="empty">Chưa có.</td></tr>';
+
+    $('tx-body').innerHTML = ds.length
+      ? ds.slice(0, 200).map((t) => `<tr>
+          <td class="ten">${esc(t[1])}</td>
+          <td>${esc(ngayVN(t[3]))}</td>
+          <td class="right">${esc(t[4] || '')}</td>
+          <td class="num">+${esc(t[2])}</td>
+        </tr>`).join('')
+      : '<tr><td colspan="4" class="empty">Chưa có giao dịch.</td></tr>';
+  } catch (err) { /* im lặng */ }
+}
+
+async function taiTatCa() {
+  await Promise.all([taiPending(true), taiUsers(), taiGiaoDich()]);
+}
+
+/* ---------- chu kỳ 10 giây ---------- */
+function batDauChuKy() {
+  dungChuKy();
+  chuKy = setInterval(() => { taiTatCa(); }, CHU_KY_REFRESH);
+}
+function dungChuKy() {
+  if (chuKy) clearInterval(chuKy);
+  chuKy = null;
+}
+
+$('btn-refresh').addEventListener('click', async () => {
+  await taiTatCa();
+  toast('Đã làm mới');
+});
+
+$('btn-lich-su').addEventListener('click', () => {
+  const w = $('tx-wrap');
+  const dangAn = w.classList.contains('hidden');
+  w.classList.toggle('hidden', !dangAn);
+  $('btn-lich-su').textContent = dangAn ? 'Ẩn' : 'Xem';
+});
+
+/* ---------- khởi động ---------- */
+(async function khoiDong() {
+  if (DEMO_MODE) $('demo-hint').classList.remove('hidden');
+
+  if (mkAdmin) {
+    try {
+      const kq = await goiAPI('getPending', { adminToken: mkAdmin });
+      if (kq.ok) { vaoQuanTri(); return; }
+    } catch (e) { /* rơi xuống màn đăng nhập */ }
+    localStorage.removeItem(KEY_MK);
+    mkAdmin = '';
+  }
+})();
+
+// Phím Esc đóng QR toàn màn hình
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') dongFullQR();
+});
+
+window.addEventListener('pagehide', () => { dungChuKy(); dongFullQR(); });
+</script>
+</body>
+</html>
