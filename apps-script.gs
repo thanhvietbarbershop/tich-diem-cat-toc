@@ -19,6 +19,7 @@ const TAB_USERS = 'users';
 const TAB_QR = 'daily_qr';
 const TAB_PENDING = 'pending';
 const TAB_TX = 'transactions';
+const TAB_CAU_HINH = 'cau_hinh';      // thông báo / cấu hình hiển thị trên web
 
 // Thứ tự cột đúng theo tài liệu dự án
 const HEADERS = {
@@ -26,6 +27,7 @@ const HEADERS = {
   daily_qr: ['token', 'date', 'active'],
   pending: ['id', 'sdt', 'ten', 'token', 'ngay', 'gio', 'trang_thai'],
   transactions: ['sdt', 'ten', 'diem', 'ngay', 'gio', 'token', 'pending_id'],
+  cau_hinh: ['khoa', 'gia_tri'],
 };
 
 /* =========================================================
@@ -37,7 +39,7 @@ function setupSheets() {
   }
 
   const ss = SpreadsheetApp.openById(SHEET_ID);
-  [TAB_USERS, TAB_QR, TAB_PENDING, TAB_TX].forEach(function (name) {
+  [TAB_USERS, TAB_QR, TAB_PENDING, TAB_TX, TAB_CAU_HINH].forEach(function (name) {
     let sh = ss.getSheetByName(name);
     if (!sh) sh = ss.insertSheet(name);
     sh.getRange(1, 1, 1, HEADERS[name].length)
@@ -56,7 +58,7 @@ function setupSheets() {
     }
   });
 
-  Logger.log('Đã tạo 4 tab: users, daily_qr, pending, transactions');
+  Logger.log('Đã tạo 5 tab: users, daily_qr, pending, transactions, cau_hinh');
 }
 
 /* =========================================================
@@ -86,6 +88,8 @@ function doPost(e) {
       case 'getQRHomNay':     kq = getQRHomNay_(); break;
       case 'getTransactions': kq = getTransactions_(body); break;
       case 'getLichSu':       kq = getLichSu_(body); break;   // khách tự xem lịch sử cắt
+      case 'getThongBao':     kq = getThongBao_(); break;      // ai vào web cũng đọc được
+      case 'luuThongBao':     kq = luuThongBao_(body); break;  // chỉ admin
       default:                kq = { ok: false, msg: 'Action không hợp lệ: ' + action };
     }
     return traVe_(kq);
@@ -133,6 +137,7 @@ function apDungVanBan_(sh, name, hang) {
     daily_qr:     ['date'],
     pending:      ['sdt', 'ngay', 'gio'],
     transactions: ['sdt', 'ngay', 'gio'],
+    cau_hinh:     ['gia_tri'],     // giữ nguyên xuống dòng / dấu % trong thông báo
   }[name] || [];
   cotVanBan.forEach(function (c) {
     const col = HEADERS[name].indexOf(c) + 1;
@@ -515,7 +520,60 @@ function getLichSu_(body) {
 }
 
 /* =========================================================
-   6. KIỂM TRA PHỤ
+   6. THÔNG BÁO TRÊN WEB (tab cau_hinh)
+   Khoá: thong_bao_bat = '1' | '0', thong_bao_noi_dung = nhiều dòng
+   ========================================================= */
+
+// Ai mở web cũng gọi được — chỉ trả nội dung đang bật
+function getThongBao_() {
+  const cfg = docCauHinh_();
+  return {
+    ok: true,
+    bat: String(cfg.thong_bao_bat || '') === '1',
+    noi_dung: String(cfg.thong_bao_noi_dung || ''),
+  };
+}
+
+// Admin lưu: body = { adminToken, bat: true|false, noi_dung: 'dòng 1\ndòng 2' }
+function luuThongBao_(body) {
+  const kiemTra = kiemTraAdmin_(body);
+  if (kiemTra) return kiemTra;
+
+  const noiDung = String(body.noi_dung || '').slice(0, 2000);
+  const bat = body.bat ? '1' : '0';
+
+  if (bat === '1' && !noiDung.trim()) {
+    return { ok: false, msg: 'Bật thông báo thì phải nhập nội dung.' };
+  }
+
+  datCauHinh_('thong_bao_bat', bat);
+  datCauHinh_('thong_bao_noi_dung', noiDung);
+  return { ok: true, msg: bat === '1' ? 'Đã lưu và đang hiện trên web.' : 'Đã lưu, thông báo đang tắt.' };
+}
+
+function docCauHinh_() {
+  const out = {};
+  docBang_(TAB_CAU_HINH).forEach(function (r) {
+    out[String(r.khoa || '').trim()] = String(r.gia_tri === null || r.gia_tri === undefined ? '' : r.gia_tri);
+  });
+  return out;
+}
+
+function datCauHinh_(khoa, giaTri) {
+  const sh = sheet_(TAB_CAU_HINH);
+  const dong = docBang_(TAB_CAU_HINH).filter(function (r) {
+    return String(r.khoa || '').trim() === khoa;
+  })[0];
+
+  if (dong) {
+    sh.getRange(dong._row, 2).setNumberFormat('@').setValue(String(giaTri));
+  } else {
+    themDong_(TAB_CAU_HINH, { khoa: khoa, gia_tri: String(giaTri) });
+  }
+}
+
+/* =========================================================
+   7. KIỂM TRA PHỤ
    ========================================================= */
 function kiemTraAdmin_(body) {
   if (String(body.adminToken || '') !== TOKEN_ADMIN) {

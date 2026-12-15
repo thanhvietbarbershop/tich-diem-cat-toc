@@ -70,6 +70,7 @@ function demoDB() {
   let db = null;
   try { db = JSON.parse(localStorage.getItem(DEMO_KEY) || 'null'); } catch (e) { db = null; }
   if (!db) db = { users: [], pending: [], tx: [], qr: [] };
+  if (!db.config) db.config = { thong_bao_bat: '0', thong_bao_noi_dung: '' };
   return db;
 }
 
@@ -217,6 +218,26 @@ async function goiAPIDemo(action, data = {}) {
           lich_su: lichSu,
         },
       };
+    }
+
+    // Thông báo / ưu đãi hiện trên web — ai cũng đọc được
+    case 'getThongBao': {
+      return {
+        ok: true,
+        bat: String(db.config.thong_bao_bat || '') === '1',
+        noi_dung: String(db.config.thong_bao_noi_dung || ''),
+      };
+    }
+
+    case 'luuThongBao': {
+      if (data.adminToken !== DEMO_ADMIN) return saiAdmin();
+      const noiDung = String(data.noi_dung || '').slice(0, 2000);
+      const bat = data.bat ? '1' : '0';
+      if (bat === '1' && !noiDung.trim()) return { ok: false, msg: 'Bật thông báo thì phải nhập nội dung.' };
+      db.config.thong_bao_bat = bat;
+      db.config.thong_bao_noi_dung = noiDung;
+      demoSave(db);
+      return { ok: true, msg: bat === '1' ? 'Đã lưu và đang hiện trên web.' : 'Đã lưu, thông báo đang tắt.' };
     }
 
     default:
