@@ -27,7 +27,7 @@ async function goiAPI(action, data = {}) {
 
   let res;
   try {
-    res = await fetch(API_URL, {
+    res = await fetch(API_URL + '?t=' + Date.now(), {
       method: 'POST',
       // text/plain để trình duyệt không chạy CORS preflight —
       // Apps Script không trả lời OPTIONS, để application/json là lỗi CORS
