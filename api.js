@@ -69,9 +69,61 @@ const DEMO_ADMIN = 'demo';
 function demoDB() {
   let db = null;
   try { db = JSON.parse(localStorage.getItem(DEMO_KEY) || 'null'); } catch (e) { db = null; }
-  if (!db) db = { users: [], pending: [], tx: [], qr: [] };
-  if (!db.config) db.config = { thong_bao_bat: '0', thong_bao_noi_dung: '' };
+  if (!db) db = { users: [], pending: [], tx: [], qr: [], doi: [] };
+  // dữ liệu demo cũ có thể thiếu mảng — thiếu là hỏng cả trang, dựng lại cho đủ
+  ['users', 'pending', 'tx', 'qr', 'doi'].forEach((k) => {
+    if (!Array.isArray(db[k])) db[k] = [];
+  });
+  if (!db.config) {
+    db.config = {
+      thong_bao_bat: '0',
+      thong_bao_noi_dung: '',
+      uu_dai_bat: '1',
+      uu_dai_tu: '',
+      uu_dai_den: '',
+      uu_dai_ds: '10|Cắt tóc miễn phí 1 lần\n20|Giảm 30% dịch vụ uốn tóc',
+    };
+  }
+  // dữ liệu demo tạo từ bản cũ chưa có 2 khoá ngày
+  if (db.config.uu_dai_tu === undefined) db.config.uu_dai_tu = '';
+  if (db.config.uu_dai_den === undefined) db.config.uu_dai_den = '';
   return db;
+}
+
+// Đọc cấu hình ưu đãi demo — cùng định dạng "moc|tên" với Apps Script
+function docUuDaiDemo(db) {
+  return String(db.config.uu_dai_ds || '')
+    .split('\n')
+    .map((dong) => dong.trim())
+    .filter(Boolean)
+    .map((s) => {
+      const i = s.indexOf('|');
+      if (i < 0) return null;
+      const moc = parseInt(s.slice(0, i).replace(/\D/g, ''), 10);
+      const ten = s.slice(i + 1).trim().slice(0, 80);
+      if (!moc || moc <= 0 || !ten) return null;
+      return { moc, ten };
+    })
+    .filter(Boolean)
+    .sort((a, b) => a.moc - b.moc);
+}
+
+// Bản sao dangTrongKy_ của Apps Script
+function demoTrongKy(tu, den) {
+  const today = demoHomNay();
+  if (tu && today < tu) return false;
+  if (den && today > den) return false;
+  return true;
+}
+
+// Điểm chỉ tính trong khoảng ưu đãi — khớp diemTrongKy_ bên Apps Script
+function demoDiemTrongKy(db, sdt, tu, den) {
+  return (db.tx || []).reduce((tong, t) => {
+    if (t.sdt !== sdt) return tong;
+    if (tu && t.ngay < tu) return tong;
+    if (den && t.ngay > den) return tong;
+    return tong + (Number(t.diem) || 0);
+  }, 0);
 }
 
 function demoSave(db) { localStorage.setItem(DEMO_KEY, JSON.stringify(db)); }
@@ -254,6 +306,123 @@ async function goiAPIDemo(action, data = {}) {
       db.config.thong_bao_noi_dung = noiDung;
       demoSave(db);
       return { ok: true, msg: bat === '1' ? 'Đã lưu và đang hiện trên web.' : 'Đã lưu, thông báo đang tắt.' };
+    }
+
+    /* ---------- ưu đãi theo mốc điểm ---------- */
+
+    case 'getUuDai': {
+      const sdt = String(data.sdt || '').replace(/\D/g, '');
+      const tu = String(db.config.uu_dai_tu || '');
+      const den = String(db.config.uu_dai_den || '');
+      const bat = String(db.config.uu_dai_bat || '') === '1';
+      const out = {
+        ok: true,
+        bat,
+        tu,
+        den,
+        dang_ap_dung: bat && demoTrongKy(tu, den),
+        ds: docUuDaiDemo(db),
+      };
+      if (hopLeSDT(sdt)) {
+        const u = db.users.find((x) => x.sdt === sdt);
+        out.cua_toi = {
+          sdt: sdt,
+          ten: u ? u.ten : '',
+          diem_tong: u ? Number(u.diem_tong) || 0 : 0,
+          diem_uu_dai: demoDiemTrongKy(db, sdt, tu, den),
+          da_doi: (db.doi || []).filter((d) => d.sdt === sdt).map((d) => ({ moc: Number(d.moc) || 0, trang_thai: d.trang_thai })),
+        };
+      }
+      return out;
+    }
+
+    case 'luuUuDai': {
+      if (data.adminToken !== DEMO_ADMIN) return saiAdmin();
+      const ds = String(data.ds || '').slice(0, 2000);
+      const bat = data.bat ? '1' : '0';
+      const tu = String(data.tu || '').trim();
+      const den = String(data.den || '').trim();
+
+      const hopLe = ds.split('\n').map((d) => d.trim()).filter((d) => {
+        const i = d.indexOf('|');
+        return i > 0 && parseInt(d.slice(0, i).replace(/\D/g, ''), 10) > 0 && d.slice(i + 1).trim().length > 0;
+      });
+      if (bat === '1' && !hopLe.length) {
+        return { ok: false, msg: 'Bật ưu đãi thì phải có ít nhất một mốc đúng dạng "10|Cắt tóc miễn phí 1 lần".' };
+      }
+      if (tu && !/^\d{4}-\d{2}-\d{2}$/.test(tu)) return { ok: false, msg: 'Ngày bắt đầu không hợp lệ.' };
+      if (den && !/^\d{4}-\d{2}-\d{2}$/.test(den)) return { ok: false, msg: 'Ngày kết thúc không hợp lệ.' };
+      if (tu && den && den < tu) return { ok: false, msg: 'Ngày kết thúc phải sau ngày bắt đầu.' };
+      if (bat === '1' && den && demoHomNay() > den) {
+        return { ok: false, msg: 'Ngày kết thúc đã qua nên bật cũng không ai thấy. Sửa lại ngày.' };
+      }
+
+      db.config.uu_dai_bat = bat;
+      db.config.uu_dai_tu = tu;
+      db.config.uu_dai_den = den;
+      db.config.uu_dai_ds = ds;
+      demoSave(db);
+      return { ok: true, msg: bat === '1' ? 'Đã lưu, khách đang thấy ưu đãi.' : 'Đã lưu, ưu đãi đang tắt.' };
+    }
+
+    case 'doiUuDai': {
+      const sdt = String(data.sdt || '').replace(/\D/g, '');
+      const moc = parseInt(data.moc, 10);
+      if (!hopLeSDT(sdt)) return { ok: false, msg: 'Số điện thoại không hợp lệ.' };
+      if (!moc || moc <= 0) return { ok: false, msg: 'Mốc ưu đãi không hợp lệ.' };
+      if (String(db.config.uu_dai_bat || '') !== '1') return { ok: false, msg: 'Tiệm đang tạm tắt ưu đãi.' };
+
+      const tu = String(db.config.uu_dai_tu || '');
+      const den = String(db.config.uu_dai_den || '');
+      if (!demoTrongKy(tu, den)) {
+        return {
+          ok: false,
+          msg: tu && demoHomNay() < tu
+            ? 'Ưu đãi bắt đầu từ ' + tu.split('-').reverse().join('/') + '. Quay lại sau nhé.'
+            : 'Ưu đãi đã kết thúc.',
+        };
+      }
+
+      const muc = docUuDaiDemo(db).find((x) => x.moc === moc);
+      if (!muc) return { ok: false, msg: 'Mốc ưu đãi này không còn.' };
+
+      const diem = demoDiemTrongKy(db, sdt, tu, den);
+      if (diem < moc) return { ok: false, msg: 'Bạn còn ' + (moc - diem) + ' điểm nữa mới đạt mốc này.' };
+
+      db.doi = db.doi || [];
+      const daCo = db.doi.filter((d) => d.sdt === sdt && Number(d.moc) === moc);
+      if (daCo.some((d) => d.trang_thai === 'da_doi')) return { ok: false, ma: 'DA_DOI', msg: 'Mốc này bạn đã nhận rồi.' };
+      if (daCo.some((d) => d.trang_thai === 'cho_doi')) return { ok: false, ma: 'DANG_CHO', msg: 'Đã gửi, chờ chủ tiệm xác nhận.' };
+
+      const u = db.users.find((x) => x.sdt === sdt);
+      const id = 'd' + Date.now();
+      db.doi.push({ id, sdt, ten: u ? u.ten : '', moc, phan_thuong: muc.ten, ngay: today, gio: demoGio(), trang_thai: 'cho_doi' });
+      demoSave(db);
+      return { ok: true, id, msg: 'Đã gửi, đưa điện thoại cho chủ tiệm xác nhận ưu đãi.' };
+    }
+
+    case 'getDoiThuong': {
+      if (data.adminToken !== DEMO_ADMIN) return saiAdmin();
+      const ds = (db.doi || [])
+        .filter((d) => d.trang_thai === 'cho_doi')
+        .map((d) => ({ id: d.id, sdt: d.sdt, ten: d.ten, moc: d.moc, phan_thuong: d.phan_thuong, ngay: d.ngay, gio: d.gio }))
+        .reverse();
+      return { ok: true, data: ds };
+    }
+
+    case 'xacNhanDoi':
+    case 'tuChoiDoi': {
+      if (data.adminToken !== DEMO_ADMIN) return saiAdmin();
+      const id = String(data.id || '').trim();
+      const d = (db.doi || []).find((x) => x.id === id);
+      if (!d) return { ok: false, msg: 'Không tìm thấy yêu cầu này.' };
+      if (d.trang_thai !== 'cho_doi') return { ok: false, msg: 'Yêu cầu này đã xử lý rồi.' };
+      const daTrao = action === 'xacNhanDoi';
+      d.trang_thai = daTrao ? 'da_doi' : 'tu_choi';
+      demoSave(db);
+      return daTrao
+        ? { ok: true, msg: 'Đã trao ưu đãi: ' + d.phan_thuong }
+        : { ok: true, msg: 'Đã từ chối ưu đãi.' };
     }
 
     default:

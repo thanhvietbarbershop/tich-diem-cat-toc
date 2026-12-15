@@ -75,6 +75,46 @@
     padding:18px;box-shadow:0 12px 32px rgba(0,0,0,.36);
   }
   .card + .card{margin-top:14px}
+
+  /* ---------- ba tab: Hôm nay / Ưu đãi / Khách ---------- */
+  .tabs{
+    position:sticky;top:0;z-index:6;
+    display:flex;gap:6px;padding:7px;margin-bottom:14px;
+    background:rgba(16,14,12,.94);backdrop-filter:blur(10px);
+    border:1px solid var(--line);border-radius:15px;
+    box-shadow:0 8px 24px rgba(0,0,0,.45);
+  }
+  .tabs .tab{
+    flex:1;min-width:0;font-family:inherit;font-size:13.5px;font-weight:800;
+    letter-spacing:.01em;color:#a89a86;background:transparent;border:1px solid transparent;
+    border-radius:11px;padding:11px 6px;cursor:pointer;white-space:nowrap;
+    display:flex;align-items:center;justify-content:center;gap:6px;
+    transition:background .15s, color .15s, border-color .15s;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .tabs .tab svg{width:16px;height:16px;flex:0 0 auto}
+  .tabs .tab.on{
+    color:#2a1e06;background:linear-gradient(180deg,#f2c86c,var(--gold) 60%,#cda044);
+    border-color:rgba(226,180,85,.6);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.4);
+  }
+  .tabs .tab .tnum{
+    font-size:11px;font-weight:900;line-height:1;padding:3px 6px;border-radius:99px;
+    background:#241d15;color:var(--muted);border:1px solid var(--line2);
+  }
+  .tabs .tab .tnum.hot{background:rgba(226,180,85,.18);color:var(--gold);border-color:rgba(226,180,85,.55)}
+  .tabs .tab.on .tnum{background:rgba(42,30,6,.22);color:#2a1e06;border-color:rgba(42,30,6,.3)}
+
+  /* Mỗi card là một khung của tab — chỉ card của tab đang chọn mới hiện */
+  .card.tab-pane{display:none}
+  .card.tab-pane + .card.tab-pane{margin-top:0}
+  .card.tab-pane.on + .card.tab-pane.on{margin-top:14px}
+  .card.tab-pane.on{display:block}
+
+  @media (max-width:400px){
+    .tabs .tab{font-size:12.5px;padding:10px 4px;gap:4px}
+    .tabs .tab svg{width:14px;height:14px}
+  }
   .card::before{
     content:"";position:absolute;left:18px;right:18px;top:0;height:1px;
     background:linear-gradient(90deg,transparent,rgba(226,180,85,.32),transparent);
@@ -92,6 +132,7 @@
     min-width:24px;text-align:center;
   }
   .badge.zero{background:#241d15;color:var(--muted);border:1px solid var(--line2)}
+  .badge.cho{background:rgba(226,180,85,.16);color:var(--gold);border:1px solid rgba(226,180,85,.5)}
 
   /* ---------- ô nhập / nút ---------- */
   label{
@@ -132,6 +173,15 @@
   }
   .switch-row input:checked{background:rgba(226,180,85,.22);border-color:rgba(226,180,85,.65)}
   .switch-row input:checked::after{transform:translateX(18px);background:var(--gold)}
+
+  /* hai ô ngày cạnh nhau (khoảng ưu đãi) */
+  .row-ngay{display:flex;gap:10px;margin-top:2px}
+  .row-ngay > div{flex:1;min-width:0}
+  .row-ngay label{margin-bottom:6px}
+  .row-ngay input[type="date"]{
+    font-size:14px;padding:11px 10px;letter-spacing:.02em;
+    color-scheme:dark;   /* để lịch chọn ngày hiện tông tối, không chói */
+  }
 
   button.primary{
     font-family:inherit;font-size:15px;font-weight:800;letter-spacing:.02em;
@@ -298,8 +348,33 @@
   <!-- ============ KHU QUẢN TRỊ ============ -->
   <div id="view-main" class="hidden">
 
+    <!-- ba tab: mỗi lần chỉ mở một phần -->
+    <div class="tabs" id="tabs">
+      <button type="button" class="tab" data-pane="homnay">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M8 3v4M16 3v4M3 10h18"/>
+        </svg>
+        Hôm nay
+        <span class="tnum hidden" id="tab-count-homnay">0</span>
+      </button>
+      <button type="button" class="tab" data-pane="uudai">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="8.5" width="18" height="12" rx="2"/><path d="M3 13h18M12 8.5V21"/>
+          <path d="M12 8.5C12 5.5 10.4 4 8.6 4a2.6 2.6 0 0 0 0 4.5H12zM12 8.5C12 5.5 13.6 4 15.4 4a2.6 2.6 0 0 1 0 4.5H12z"/>
+        </svg>
+        Ưu đãi
+        <span class="tnum hidden" id="tab-count-uudai">0</span>
+      </button>
+      <button type="button" class="tab" data-pane="khach">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="8" r="3.6"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/>
+        </svg>
+        Khách
+      </button>
+    </div>
+
     <!-- 0. Thông báo trên web -->
-    <div class="card">
+    <div class="card tab-pane" data-pane="uudai">
       <div class="card-head">
         <h2>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
@@ -324,8 +399,60 @@
       <p class="hint" id="tb-hint" style="margin-top:9px">Mỗi dòng là một ý, khách mở web là thấy ngay đầu trang.</p>
     </div>
 
+    <!-- 0b. Ưu đãi theo mốc điểm -->
+    <div class="card tab-pane" data-pane="uudai">
+      <div class="card-head">
+        <h2>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="8.5" width="18" height="12" rx="2"/>
+            <path d="M3 13h18M12 8.5V21"/>
+            <path d="M12 8.5C12 5.5 10.4 4 8.6 4a2.6 2.6 0 0 0 0 4.5H12zM12 8.5C12 5.5 13.6 4 15.4 4a2.6 2.6 0 0 1 0 4.5H12z"/>
+          </svg>
+          Ưu đãi theo mốc điểm
+        </h2>
+        <span class="badge zero" id="ud-badge">Tắt</span>
+      </div>
+      <p class="sub">Tích đủ số điểm ở mốc là khách được nhận. Mỗi mốc nhận 1 lần, điểm KHÔNG bị trừ.</p>
+
+      <label for="ud-ds">Các mốc — mỗi dòng: số điểm | tên ưu đãi</label>
+      <textarea id="ud-ds" maxlength="2000" placeholder="10|Cắt tóc miễn phí 1 lần&#10;20|Giảm 30% dịch vụ uốn tóc&#10;30|Nhuộm tóc giảm 100k"></textarea>
+
+      <label style="margin-top:16px">Điểm tính từ ngày nào</label>
+      <div class="row-ngay">
+        <div>
+          <label for="ud-tu" style="font-size:10.5px">Bắt đầu</label>
+          <input type="date" id="ud-tu">
+        </div>
+        <div>
+          <label for="ud-den" style="font-size:10.5px">Kết thúc</label>
+          <input type="date" id="ud-den">
+        </div>
+      </div>
+      <p class="hint" style="margin-top:9px" id="ud-ngay-hint">
+        Chỉ điểm của các lần cắt trong khoảng này mới tính cho ưu đãi. Để trống ngày kết thúc = không hạn.
+      </p>
+
+      <label class="switch-row" for="ud-bat">
+        <input type="checkbox" id="ud-bat">
+        <span>Hiện ưu đãi trên web khách</span>
+      </label>
+
+      <button class="primary" id="btn-luu-ud" style="margin-top:14px">Lưu ưu đãi</button>
+      <p class="hint" style="margin-top:9px">
+        Khách đạt mốc bấm <b>Nhận ưu đãi</b> → hiện ở mục dưới đây, chủ tiệm xác nhận là trao.
+      </p>
+
+      <div class="card-head" style="margin-top:20px">
+        <h2 style="font-size:13px">Khách chờ nhận ưu đãi</h2>
+        <span class="badge zero" id="doi-count">0</span>
+      </div>
+      <div class="list" id="doi-list">
+        <div class="empty">Chưa có ai chờ nhận.</div>
+      </div>
+    </div>
+
     <!-- 1. QR hôm nay -->
-    <div class="card">
+    <div class="card tab-pane" data-pane="homnay">
       <div class="card-head">
         <h2>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
@@ -367,7 +494,7 @@
     </div>
 
     <!-- 2. Chờ xác nhận -->
-    <div class="card">
+    <div class="card tab-pane" data-pane="homnay">
       <div class="card-head">
         <h2>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
@@ -385,7 +512,7 @@
     </div>
 
     <!-- 3. Đã xác nhận hôm nay -->
-    <div class="card">
+    <div class="card tab-pane" data-pane="homnay">
       <div class="card-head">
         <h2>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
@@ -406,7 +533,7 @@
     </div>
 
     <!-- 4. Khách + tổng điểm -->
-    <div class="card">
+    <div class="card tab-pane" data-pane="khach">
       <div class="card-head">
         <h2>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
@@ -426,7 +553,7 @@
     </div>
 
     <!-- 5. Lịch sử -->
-    <div class="card">
+    <div class="card tab-pane" data-pane="khach">
       <div class="card-head">
         <h2>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
@@ -473,6 +600,7 @@
 const $ = (id) => document.getElementById(id);
 const KEY_MK = 'admin_token';
 const KEY_BASE = 'admin_base_url';
+const KEY_TAB = 'admin_tab';
 const CHU_KY_REFRESH = 10000;   // 10 giây
 
 let mkAdmin = localStorage.getItem(KEY_MK) || '';
@@ -480,6 +608,35 @@ let chuKy = null;
 let linkQR = '';
 let tokenQR = '';
 let wakeLock = null;
+
+/* ---------- ba tab: Hôm nay / Ưu đãi / Khách ---------- */
+function chonTab(ten) {
+  const hopLe = ['homnay', 'uudai', 'khach'].indexOf(ten) >= 0 ? ten : 'homnay';
+
+  document.querySelectorAll('#tabs .tab').forEach((b) => {
+    b.classList.toggle('on', b.dataset.pane === hopLe);
+  });
+  document.querySelectorAll('#view-main .card.tab-pane').forEach((c) => {
+    c.classList.toggle('on', c.dataset.pane === hopLe);
+  });
+
+  localStorage.setItem(KEY_TAB, hopLe);
+  dongFullQR();          // đổi tab thì đóng QR toàn màn hình cho khỏi đè
+  window.scrollTo(0, 0);
+}
+
+$('tabs').addEventListener('click', (ev) => {
+  const nut = ev.target.closest('[data-pane]');
+  if (nut) chonTab(nut.dataset.pane);
+});
+
+// số đỏ trên tab: yêu cầu chờ duyệt / ưu đãi chờ trao
+function capNhatSoTab(id, so) {
+  const el = $(id);
+  if (!el) return;
+  el.textContent = so;
+  el.className = 'tnum' + (so > 0 ? ' hot' : ' hidden');
+}
 
 /* ---------- toast ---------- */
 let toastTimer = null;
@@ -500,9 +657,12 @@ function vaoQuanTri() {
 
   $('base-url').value = localStorage.getItem(KEY_BASE) || diaChiMacDinh();
 
+  chonTab(localStorage.getItem(KEY_TAB) || 'homnay');
+
   // Tạo QR trước rồi mới tải danh sách — tránh 4 request cùng lúc lên Apps Script
   taiQRHomNay().then(() => taiTatCa());
   taiThongBao();
+  taiUuDai();
   batDauChuKy();
 }
 
@@ -628,9 +788,177 @@ $('btn-luu-tb').addEventListener('click', async () => {
   }
 });
 
-/* ---------- QR ---------- */
-async function taiQRHomNay() {
+/* ---------- ưu đãi theo mốc điểm ---------- */
+async function taiUuDai() {
   try {
+    const kq = await goiAPI('getUuDai');
+    if (!kq.ok) return;
+    $('ud-ds').value = (kq.ds || []).map((x) => x.moc + '|' + x.ten).join('\n');
+    $('ud-tu').value = kq.tu || '';
+    $('ud-den').value = kq.den || '';
+    $('ud-bat').checked = !!kq.bat;
+    capNhatBadgeUD(!!kq.bat, kq.tu, kq.den);
+  } catch (err) { /* im lặng, chu kỳ sau thử lại */ }
+}
+
+// Nhãn trạng thái: chưa tới ngày / đang chạy / đã hết hạn / tắt
+function trangThaiUD(bat, tu, den) {
+  if (!bat) return { chu: 'Tắt', lop: ' zero' };
+  const homNay = homNayStr();
+  if (tu && homNay < tu) return { chu: 'Sắp chạy', lop: ' cho' };
+  if (den && homNay > den) return { chu: 'Hết hạn', lop: ' zero' };
+  return { chu: 'Đang chạy', lop: '' };
+}
+
+function capNhatBadgeUD(bat, tu, den) {
+  const b = $('ud-badge');
+  const tt = trangThaiUD(bat, tu, den);
+  b.textContent = tt.chu;
+  b.className = 'badge' + tt.lop;
+}
+
+// 'yyyy-MM-dd' theo giờ máy — cùng chuẩn với backend
+function homNayStr() {
+  const d = new Date(), p = (n) => String(n).padStart(2, '0');
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+}
+
+function capNhatHintNgay() {
+  const tu = $('ud-tu').value;
+  const den = $('ud-den').value;
+  const hint = $('ud-ngay-hint');
+
+  if (tu && den && den < tu) {
+    hint.textContent = 'Ngày kết thúc đang trước ngày bắt đầu — kiểm tra lại.';
+    hint.style.color = 'var(--bad)';
+    return;
+  }
+  hint.style.color = '';
+
+  if (!tu && !den) {
+    hint.textContent = 'Để trống cả hai = tính toàn bộ điểm từ trước tới giờ.';
+  } else if (tu && den) {
+    hint.textContent = 'Chỉ tính điểm các lần cắt từ ' + ngayVN(tu) + ' đến ' + ngayVN(den) + '.';
+  } else if (tu) {
+    hint.textContent = 'Chỉ tính điểm các lần cắt từ ' + ngayVN(tu) + ' trở đi.';
+  } else {
+    hint.textContent = 'Chỉ tính điểm các lần cắt tới hết ' + ngayVN(den) + '.';
+  }
+}
+
+$('ud-tu').addEventListener('change', capNhatHintNgay);
+$('ud-den').addEventListener('change', capNhatHintNgay);
+
+$('ud-bat').addEventListener('change', () => {
+  capNhatBadgeUD($('ud-bat').checked, $('ud-tu').value, $('ud-den').value);
+});
+
+$('btn-luu-ud').addEventListener('click', async () => {
+  const nut = $('btn-luu-ud');
+  const bat = $('ud-bat').checked;
+  const ds = $('ud-ds').value.trim();
+  const tu = $('ud-tu').value;
+  const den = $('ud-den').value;
+
+  // kiểm tra ngay trên máy cho khỏi chờ mạng
+  const dong = ds.split('\n').map((d) => d.trim()).filter(Boolean);
+  const sai = dong.filter((d) => {
+    const i = d.indexOf('|');
+    return !(i > 0 && parseInt(d.slice(0, i).replace(/\D/g, ''), 10) > 0 && d.slice(i + 1).trim());
+  });
+  if (bat && (!dong.length || sai.length)) {
+    toast(sai.length ? 'Dòng "' + sai[0].slice(0, 24) + '" sai dạng. Viết: 10|Cắt tóc miễn phí' : 'Nhập ít nhất một mốc trước khi bật', 'bad');
+    $('ud-ds').focus();
+    return;
+  }
+  if (tu && den && den < tu) {
+    toast('Ngày kết thúc phải sau ngày bắt đầu', 'bad');
+    $('ud-den').focus();
+    return;
+  }
+
+  nut.disabled = true;
+  const chuCu = nut.textContent;
+  nut.textContent = 'Đang lưu…';
+
+  try {
+    const kq = await goiAPI('luuUuDai', { adminToken: mkAdmin, bat, ds, tu, den });
+    toast(kq.msg || (kq.ok ? 'Đã lưu' : 'Không lưu được'), kq.ok ? 'ok' : 'bad');
+    if (kq.ok) capNhatBadgeUD(bat, tu, den);
+  } catch (err) {
+    toast(err.message, 'bad');
+  } finally {
+    nut.disabled = false;
+    nut.textContent = chuCu;
+  }
+});
+
+/* ---------- khách chờ nhận ưu đãi ---------- */
+async function taiDoiThuong(imLang) {
+  try {
+    const kq = await goiAPI('getDoiThuong', { adminToken: mkAdmin });
+    if (!kq.ok) {
+      if (!imLang) toast(kq.msg || 'Không tải được danh sách', 'bad');
+      return;
+    }
+    veDoiThuong(kq.data || []);
+  } catch (err) {
+    if (!imLang) toast(err.message, 'bad');
+  }
+}
+
+function veDoiThuong(ds) {
+  const box = $('doi-list');
+  const badge = $('doi-count');
+  badge.textContent = ds.length;
+  badge.className = 'badge' + (ds.length ? '' : ' zero');
+  capNhatSoTab('tab-count-uudai', ds.length);
+
+  if (!ds.length) {
+    box.innerHTML = '<div class="empty">Chưa có ai chờ nhận.</div>';
+    return;
+  }
+
+  box.innerHTML = ds.map((d) => `
+    <div class="item">
+      <div class="who">
+        <p class="name">${esc(d.ten || 'Khách')} · <span style="color:var(--gold)">${esc(d.moc)} điểm</span></p>
+        <p class="meta">${esc(d.phan_thuong)}</p>
+        <p class="meta">${esc(dinhDangSDT(d.sdt))} · ${esc(d.gio || '')} · ${esc(ngayVN(d.ngay))}</p>
+      </div>
+      <div class="acts">
+        <button class="btn-ok" data-dok="${esc(d.id)}">Đã trao</button>
+        <button class="btn-no" data-dno="${esc(d.id)}">Từ chối</button>
+      </div>
+    </div>`).join('');
+}
+
+$('doi-list').addEventListener('click', async (ev) => {
+  const nutOk = ev.target.closest('[data-dok]');
+  const nutNo = ev.target.closest('[data-dno]');
+  if (!nutOk && !nutNo) return;
+
+  const nut = nutOk || nutNo;
+  const id = nutOk ? nutOk.dataset.dok : nutNo.dataset.dno;
+  const laTrao = !!nutOk;
+
+  nut.disabled = true;
+  const chuCu = nut.textContent;
+  nut.textContent = '…';
+
+  try {
+    const kq = await goiAPI(laTrao ? 'xacNhanDoi' : 'tuChoiDoi', { adminToken: mkAdmin, id });
+    toast(kq.msg || (kq.ok ? 'Xong' : 'Có lỗi'), kq.ok ? 'ok' : 'bad');
+    await taiDoiThuong(true);
+  } catch (err) {
+    toast(err.message, 'bad');
+    nut.disabled = false;
+    nut.textContent = chuCu;
+  }
+});
+
+/* ---------- QR ---------- */
+async function taiQRHomNay() {  try {
     const kq = await goiAPI('getQRHomNay');
     if (kq.ok && kq.token) {
       veQR(kq.token);
@@ -775,6 +1103,7 @@ function vePending(ds) {
   const badge = $('pending-count');
   badge.textContent = ds.length;
   badge.className = 'badge' + (ds.length ? '' : ' zero');
+  capNhatSoTab('tab-count-homnay', ds.length);
 
   if (!ds.length) {
     box.innerHTML = '<div class="empty">Chưa có yêu cầu nào.</div>';
@@ -869,6 +1198,7 @@ async function taiTatCa() {
   // Chạy lần lượt, không bắn 3 request cùng lúc:
   // Apps Script xử lý tuần tự, gọi song song dễ có request bị bỏ.
   await taiPending(true);
+  await taiDoiThuong(true);
   await taiUsers();
   await taiGiaoDich();
 }

@@ -250,6 +250,11 @@
   .kt-last svg{width:18px;height:18px;color:var(--gold);flex:0 0 auto}
   .kt-last div{font-size:13px;color:#e5d9c7;line-height:1.45}
   .kt-last b{display:block;font-size:16px;color:var(--gold);font-variant-numeric:tabular-nums}
+  .kt-uu{
+    margin:10px 0 0;font-size:12.5px;line-height:1.5;color:#e5d9c7;
+    background:#161310;border:1px solid var(--line2);border-radius:12px;padding:11px 12px;
+  }
+  .kt-uu b{color:var(--gold);font-size:14px}
 
   .spinner{
     width:32px;height:32px;margin:26px auto;border-radius:50%;
@@ -480,8 +485,9 @@
         </svg>
         <div>Lần cắt gần nhất<b id="kt-gio">--:--</b></div>
       </div>
+      <p class="kt-uu hidden" id="kt-uu"></p>
       <button class="ghost" id="btn-kt-full"
-              style="border-color:rgba(226,180,85,.5);color:var(--gold)">Xem lịch sử đầy đủ →</button>
+              style="border-color:rgba(226,180,85,.5);color:var(--gold)">Xem ưu đãi &amp; lịch sử →</button>
     </div>
 
     <button class="ghost" id="btn-kt-back">← Về trang chính</button>
@@ -830,6 +836,7 @@ $('form-kt').addEventListener('submit', async (ev) => {
       ? ngayDayDu(d.lan_cuoi.ngay) + ' · ' + gioNgan(d.lan_cuoi.gio)
       : 'Chưa có lần cắt nào';
     $('kt-kq').classList.remove('hidden');
+    hienUuDaiNgan(sdt);
   } catch (err) {
     $('kt-kq').classList.add('hidden');
     $('kt-err').textContent = err.message;
@@ -838,6 +845,55 @@ $('form-kt').addEventListener('submit', async (ev) => {
     nut.textContent = 'Kiểm tra điểm';
   }
 });
+
+// Ưu đãi gần nhất hiện ngay trong kết quả kiểm tra điểm
+async function hienUuDaiNgan(sdt) {
+  const box = $('kt-uu');
+  box.classList.add('hidden');
+  box.innerHTML = '';
+
+  try {
+    const kq = await goiAPI('getUuDai', { sdt: sdt });
+    if (!kq.ok || !kq.bat || !kq.ds || !kq.ds.length || !kq.cua_toi) return;
+
+    const dangChay = !!kq.dang_ap_dung;
+    const tu = kq.tu || '';
+
+    // chưa tới ngày bắt đầu — chỉ báo ngày, chưa tính điểm ưu đãi
+    if (!dangChay) {
+      if (tu && homNayStr() < tu) {
+        box.innerHTML = 'Ưu đãi bắt đầu từ <b>' + esc(ngayVN(tu)) + '</b> — cắt tóc là tích điểm.';
+        box.classList.remove('hidden');
+      }
+      return;
+    }
+
+    const diem = Number(kq.cua_toi.diem_uu_dai) || 0;
+    const daNhan = (kq.cua_toi.da_doi || [])
+      .filter((x) => x.trang_thai === 'da_doi')
+      .map((x) => Number(x.moc));
+
+    // bỏ mốc đã nhận, còn lại mốc đủ điểm (nhận được ngay) và mốc kế tiếp
+    const conLai = kq.ds.filter((x) => daNhan.indexOf(Number(x.moc)) < 0);
+    const du = conLai.filter((x) => diem >= Number(x.moc))[0];
+    const ke = conLai.filter((x) => diem < Number(x.moc))[0];
+
+    if (du) {
+      box.innerHTML = 'Đủ mốc <b>' + esc(du.moc) + ' điểm</b> — nhận ngay: ' + esc(du.ten);
+    } else if (ke) {
+      box.innerHTML = 'Còn <b>' + (ke.moc - diem) + ' điểm</b> nữa là được: ' + esc(ke.ten);
+    } else {
+      return;
+    }
+    box.classList.remove('hidden');
+  } catch (err) { /* mất mạng: không chặn trang */ }
+}
+
+// 'yyyy-MM-dd' theo giờ máy — cùng chuẩn với backend
+function homNayStr() {
+  const d = new Date(), p = (n) => String(n).padStart(2, '0');
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+}
 
 $('btn-kt-full').addEventListener('click', () => {
   const sdt = sdtDangKiemTra || localStorage.getItem('khach_sdt') || '';

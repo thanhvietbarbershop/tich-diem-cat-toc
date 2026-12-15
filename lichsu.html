@@ -321,6 +321,43 @@
   }
   .empty{color:var(--muted);font-size:13px;text-align:center;padding:20px 0}
 
+  /* ---------- ưu đãi theo mốc điểm ---------- */
+  .uu{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+  .uu-item{
+    background:#161310;border:1px solid var(--line2);border-radius:14px;padding:12px 13px;
+  }
+  .uu-item.dat{border-color:rgba(226,180,85,.5);background:linear-gradient(140deg,#241d15,#161310)}
+  .uu-item.done{opacity:.72}
+  .uu-top{display:flex;align-items:center;gap:9px;margin-bottom:8px}
+  .uu-moc{
+    flex:0 0 auto;min-width:40px;text-align:center;border-radius:10px;
+    background:var(--gold-soft);border:1px solid rgba(226,180,85,.38);color:var(--gold);
+    font-size:14px;font-weight:900;padding:4px 7px;font-variant-numeric:tabular-nums;
+  }
+  .uu-ten{flex:1;min-width:0;font-size:14px;font-weight:700;color:#eee4d6;line-height:1.35}
+  .uu-chip{
+    flex:0 0 auto;font-size:10.5px;font-weight:900;letter-spacing:.05em;text-transform:uppercase;
+    padding:3px 8px;border-radius:99px;border:1px solid var(--line2);color:var(--muted);
+  }
+  .uu-chip.dat{background:var(--gold);border-color:var(--gold);color:#2a1e06}
+  .uu-chip.cho{background:rgba(226,180,85,.14);border-color:rgba(226,180,85,.5);color:var(--gold)}
+  .uu-bar{height:7px;border-radius:99px;background:#241d15;border:1px solid var(--line2);overflow:hidden}
+  .uu-bar > i{
+    display:block;height:100%;border-radius:99px;
+    background:linear-gradient(90deg,#c1932f,var(--gold));
+    transition:width .3s ease;
+  }
+  .uu-meta{font-size:11.5px;color:var(--muted);margin:7px 0 0;font-variant-numeric:tabular-nums}
+  .uu-item button{
+    margin-top:11px;font-size:13.5px;padding:11px;border-radius:11px;
+    box-shadow:none;border:1px solid rgba(226,180,85,.55);background:transparent;color:var(--gold);
+  }
+  .uu-item button:active{background:var(--gold-soft)}
+  .uu-msg{font-size:12.5px;margin:10px 0 0;line-height:1.5;min-height:0}
+  .uu-msg.bad{color:var(--bad)}
+  .uu-msg.ok{color:var(--ok)}
+  .uu-ghi-chu{font-size:11.5px;color:var(--muted);margin:10px 0 0;line-height:1.5;letter-spacing:.01em}
+
   .foot{text-align:center;color:#6d6154;font-size:11.5px;margin-top:20px;line-height:1.7}
   .foot a{color:var(--gold);text-decoration:none;font-weight:700;border-bottom:1px dotted rgba(226,180,85,.4)}
   .hidden{display:none!important}
@@ -422,6 +459,22 @@
         <div class="stat"><div class="v" id="kq-lan">0</div><div class="k">Lần cắt</div></div>
         <div class="stat"><div class="v" id="kq-cuoi" style="font-size:14px">—</div><div class="k">Lần cuối</div></div>
       </div>
+    </div>
+
+    <!-- ưu đãi theo mốc điểm -->
+    <div class="card hidden" id="card-uu-dai">
+      <h2>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="8.5" width="18" height="12" rx="2"/>
+          <path d="M3 13h18M12 8.5V21"/>
+          <path d="M12 8.5C12 5.5 10.4 4 8.6 4a2.6 2.6 0 0 0 0 4.5H12zM12 8.5C12 5.5 13.6 4 15.4 4a2.6 2.6 0 0 1 0 4.5H12z"/>
+        </svg>
+        Ưu đãi của tôi
+      </h2>
+      <p class="sub" id="uu-mo-ta" style="margin-bottom:0">Tích đủ điểm ở mốc là nhận. Mỗi mốc nhận 1 lần, điểm không bị trừ.</p>
+      <div class="uu" id="uu-list"></div>
+      <p class="uu-ghi-chu hidden" id="uu-ghi-chu"></p>
+      <p class="uu-msg" id="uu-msg"></p>
     </div>
 
     <!-- lần cắt gần nhất, ngày + giờ thật to -->
@@ -610,6 +663,7 @@ async function tra(sdt) {
     duLieu = kq.data;
     localStorage.setItem(KEY_SDT, sdt);
     veKetQua();
+    taiUuDai(sdt);
   } catch (err) {
     $('sdt-err').textContent = err.message;
   } finally {
@@ -643,6 +697,146 @@ function veKetQua() {
   veLich();
   veDanhSach();
 }
+
+/* =========================================================
+   ƯU ĐÃI THEO MỐC ĐIỂM
+   Chỉ hiện khi tiệm bật ưu đãi và có ít nhất một mốc.
+   Khách đạt mốc bấm "Nhận ưu đãi" -> yêu cầu sang admin duyệt.
+   ========================================================= */
+let uuDaiCua = null;   // data trả về từ getUuDai
+
+async function taiUuDai(sdt) {
+  try {
+    const kq = await goiAPI('getUuDai', { sdt: sdt });
+    uuDaiCua = kq;
+    veUuDai();
+  } catch (err) {
+    $('card-uu-dai').classList.add('hidden');   // mất mạng: không chặn trang
+  }
+}
+
+// Gộp trạng thái đổi ưu đãi của từng mốc: da_doi thắng cho_doi
+function trangThaiMoc(moc) {
+  const ds = (uuDaiCua && uuDaiCua.cua_toi && uuDaiCua.cua_toi.da_doi) || [];
+  const cua = ds.filter((x) => Number(x.moc) === Number(moc)).map((x) => x.trang_thai);
+  if (cua.indexOf('da_doi') >= 0) return 'da_doi';
+  if (cua.indexOf('cho_doi') >= 0) return 'cho_doi';
+  return '';
+}
+
+function veUuDai() {
+  const card = $('card-uu-dai');
+  const dsMoc = (uuDaiCua && uuDaiCua.ds) || [];
+  const toi = uuDaiCua && uuDaiCua.cua_toi;
+
+  if (!uuDaiCua || !uuDaiCua.bat || !dsMoc.length || !toi) {
+    card.classList.add('hidden');
+    return;
+  }
+  card.classList.remove('hidden');
+
+  const dangChay = !!uuDaiCua.dang_ap_dung;
+  const tu = uuDaiCua.tu || '';
+  const den = uuDaiCua.den || '';
+  const chuaToi = tu && homNayStr() < tu;
+
+  // Điểm tính cho ưu đãi — chỉ các lần cắt trong khoảng ngày, không phải tổng điểm
+  const diem = Number(toi.diem_uu_dai) || 0;
+  const tong = Number(toi.diem_tong) || 0;
+  const keTiep = dsMoc.filter((x) => x.moc > diem)[0];
+
+  if (!dangChay) {
+    $('uu-mo-ta').innerHTML = chuaToi
+      ? 'Ưu đãi bắt đầu từ <b style="color:var(--gold)">' + esc(ngayVN(tu)) + '</b>. Cứ ghé cắt tóc là điểm được tính từ ngày đó.'
+      : 'Đợt ưu đãi này đã kết thúc. Cảm ơn bạn đã ủng hộ tiệm!';
+  } else if (keTiep) {
+    $('uu-mo-ta').innerHTML = 'Còn <b style="color:var(--gold)">' + (keTiep.moc - diem) + ' điểm</b> nữa là được: ' + esc(keTiep.ten);
+  } else {
+    $('uu-mo-ta').innerHTML = 'Bạn đã đạt mốc cao nhất. Cảm ơn bạn đã ủng hộ tiệm!';
+  }
+
+  // dòng nhỏ: điểm đang tính từ đâu, và tổng điểm cả đời nếu khác
+  let ghiChu = '';
+  if (tu || den) {
+    ghiChu = tu && den
+      ? 'Tính từ ' + ngayVN(tu) + ' đến ' + ngayVN(den)
+      : (tu ? 'Tính từ ' + ngayVN(tu) : 'Tính đến ' + ngayVN(den));
+    if (tong > diem) ghiChu += ' · tổng cả lịch sử ' + tong + ' điểm';
+  } else if (tong > 0) {
+    ghiChu = 'Tổng ' + tong + ' điểm';
+  }
+
+  $('uu-list').innerHTML = dsMoc.map((x) => {
+    const tt = trangThaiMoc(x.moc);
+    const du = diem >= x.moc;
+    const phan = Math.min(100, Math.round((diem / x.moc) * 100));
+
+    let chip = '';
+    let nut = '';
+    if (tt === 'da_doi') {
+      chip = '<span class="uu-chip dat">Đã nhận</span>';
+    } else if (tt === 'cho_doi') {
+      chip = '<span class="uu-chip cho">Chờ duyệt</span>';
+    } else if (du && dangChay) {
+      chip = '<span class="uu-chip dat">Đủ điểm</span>';
+      nut = '<button type="button" data-nhan="' + esc(x.moc) + '">Nhận ưu đãi này</button>';
+    } else if (du) {
+      chip = '<span class="uu-chip">Đủ điểm</span>';
+    } else {
+      chip = '<span class="uu-chip">' + (x.moc - diem) + ' điểm nữa</span>';
+    }
+
+    const lop = 'uu-item' + (du && dangChay && tt !== 'da_doi' ? ' dat' : '') + (tt === 'da_doi' ? ' done' : '');
+
+    return '<div class="' + lop + '">' +
+      '<div class="uu-top">' +
+        '<span class="uu-moc">' + esc(x.moc) + '</span>' +
+        '<span class="uu-ten">' + esc(x.ten) + '</span>' +
+        chip +
+      '</div>' +
+      '<div class="uu-bar"><i style="width:' + phan + '%"></i></div>' +
+      '<p class="uu-meta">' + esc(diem) + '/' + esc(x.moc) + ' điểm' +
+        (tt === 'da_doi' ? ' · đã trao tại tiệm' : '') + '</p>' +
+      nut +
+    '</div>';
+  }).join('');
+
+  $('uu-ghi-chu').textContent = ghiChu;
+  $('uu-ghi-chu').classList.toggle('hidden', !ghiChu);
+}
+
+// 'yyyy-MM-dd' theo giờ máy — cùng chuẩn với backend
+function homNayStr() {
+  const d = new Date(), p = (n) => String(n).padStart(2, '0');
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+}
+
+// Bấm "Nhận ưu đãi"
+$('uu-list').addEventListener('click', async (ev) => {
+  const nut = ev.target.closest('[data-nhan]');
+  if (!nut) return;
+
+  const moc = parseInt(nut.dataset.nhan, 10);
+  const msg = $('uu-msg');
+  msg.className = 'uu-msg';
+  msg.textContent = '';
+
+  nut.disabled = true;
+  const chuCu = nut.textContent;
+  nut.textContent = 'Đang gửi…';
+
+  try {
+    const kq = await goiAPI('doiUuDai', { sdt: duLieu.sdt, moc: moc });
+    msg.className = 'uu-msg ' + (kq.ok ? 'ok' : 'bad');
+    msg.textContent = kq.msg || (kq.ok ? 'Đã gửi yêu cầu.' : 'Không gửi được.');
+    await taiUuDai(duLieu.sdt);
+  } catch (err) {
+    msg.className = 'uu-msg bad';
+    msg.textContent = err.message;
+    nut.disabled = false;
+    nut.textContent = chuCu;
+  }
+});
 
 /* ---------- thẻ "lần gần nhất" ---------- */
 function veLanGanNhat(lan) {
