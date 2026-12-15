@@ -44,6 +44,9 @@ function setupSheets() {
       .setValues([HEADERS[name]])
       .setFontWeight('bold');
     sh.setFrozenRows(1);
+    // Áp dụng cho cả tab đã tồn tại, không chỉ tab vừa tạo — chạy lại
+    // hàm này một lần là đủ để sửa các cột bị Sheets đổi kiểu.
+    apDungVanBan_(sh, name);
   });
   // Xoá tab mặc định còn trống — tên tuỳ ngôn ngữ: "Sheet1" hoặc "Trang tính1"
   ss.getSheets().forEach(function (sh) {
@@ -116,21 +119,24 @@ function sheet_(name) {
       .setValues([HEADERS[name]])
       .setFontWeight('bold');
     sh.setFrozenRows(1);
-
-    // Cột ngày/giờ/SĐT phải là Văn bản thuần. Để mặc định, Sheets đổi
-    // '2026-12-15' thành kiểu Date và 0999999999 thành số 999999999.
-    const cotVanBan = {
-      users:        ['sdt', 'ngay_dang_ky'],
-      daily_qr:     ['date'],
-      pending:      ['sdt', 'ngay', 'gio'],
-      transactions: ['sdt', 'ngay', 'gio'],
-    }[name] || [];
-    cotVanBan.forEach(function (c) {
-      sh.getRange(1, HEADERS[name].indexOf(c) + 1, sh.getMaxRows(), 1)
-        .setNumberFormat('@');
-    });
+    apDungVanBan_(sh, name);
   }
   return sh;
+}
+
+// Cột ngày/giờ/SĐT phải là Văn bản thuần. Để mặc định, Sheets đổi
+// '2026-12-15' thành kiểu Date và 0999999999 thành số 999999999.
+function apDungVanBan_(sh, name) {
+  const cotVanBan = {
+    users:        ['sdt', 'ngay_dang_ky'],
+    daily_qr:     ['date'],
+    pending:      ['sdt', 'ngay', 'gio'],
+    transactions: ['sdt', 'ngay', 'gio'],
+  }[name] || [];
+  cotVanBan.forEach(function (c) {
+    sh.getRange(1, HEADERS[name].indexOf(c) + 1, sh.getMaxRows(), 1)
+      .setNumberFormat('@');
+  });
 }
 
 // Đọc tab thành mảng object, kèm _row để cập nhật đúng dòng
