@@ -45,8 +45,14 @@ function setupSheets() {
       .setFontWeight('bold');
     sh.setFrozenRows(1);
   });
-  const def = ss.getSheetByName('Sheet1');
-  if (def && def.getLastRow() === 0) ss.deleteSheet(def);
+  // Xoá tab mặc định còn trống — tên tuỳ ngôn ngữ: "Sheet1" hoặc "Trang tính1"
+  ss.getSheets().forEach(function (sh) {
+    const ten = sh.getName();
+    if (/^(Sheet|Trang t[íi]nh)\s?\d*$/i.test(ten) && sh.getLastRow() === 0) {
+      ss.deleteSheet(sh);
+    }
+  });
+
   Logger.log('Đã tạo 4 tab: users, daily_qr, pending, transactions');
 }
 
