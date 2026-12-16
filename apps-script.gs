@@ -11,7 +11,7 @@
 // ====== CẤU HÌNH ======
 // ID sheet của tiệm (lấy trên URL Google Sheet)
 const SHEET_ID = '1KENY6XuAKqBxbkFr08C8eGy3bzaJEwydnQii29BVtUg';
-const TOKEN_ADMIN = 'DOI_MAT_KHAU_MANH_O_DAY';   // ĐỔI thành mật khẩu mạnh
+const TOKEN_ADMIN = 'thanhviet2026';   // ĐỔI thành mật khẩu mạnh
 const TZ = 'Asia/Ho_Chi_Minh';                    // Múi giờ tính "hôm nay"
 
 // ====== TÊN TAB ======
