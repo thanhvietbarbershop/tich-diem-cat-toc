@@ -21,15 +21,18 @@ const TAB_PENDING = 'pending';
 const TAB_TX = 'transactions';
 const TAB_CAU_HINH = 'cau_hinh';      // thông báo / cấu hình hiển thị trên web
 const TAB_DOI = 'doi_thuong';         // khách đổi ưu đãi theo mốc điểm
+const TAB_VOUCHER = 'vouchers';       // voucher giảm giá cấp riêng cho từng khách
 
-// Thứ tự cột đúng theo tài liệu dự án
+// Thứ tự cột đúng theo tài liệu dự án.
+// Cột mới (ngay_sinh, ma_kh) luôn thêm vào CUỐI để sheet cũ không bị lệch cột.
 const HEADERS = {
-  users: ['sdt', 'ten', 'diem_tong', 'ngay_dang_ky'],
+  users: ['sdt', 'ten', 'diem_tong', 'ngay_dang_ky', 'ngay_sinh', 'ma_kh'],
   daily_qr: ['token', 'date', 'active'],
-  pending: ['id', 'sdt', 'ten', 'token', 'ngay', 'gio', 'trang_thai'],
+  pending: ['id', 'sdt', 'ten', 'token', 'ngay', 'gio', 'trang_thai', 'ngay_sinh'],
   transactions: ['sdt', 'ten', 'diem', 'ngay', 'gio', 'token', 'pending_id'],
   cau_hinh: ['khoa', 'gia_tri'],
   doi_thuong: ['id', 'sdt', 'ten', 'moc', 'phan_thuong', 'ngay', 'gio', 'trang_thai'],
+  vouchers: ['ma', 'sdt', 'ten', 'noi_dung', 'ngay_het_han', 'trang_thai', 'ngay_tao', 'gio_tao', 'ngay_dung'],
 };
 
 /* =========================================================
@@ -41,7 +44,7 @@ function setupSheets() {
   }
 
   const ss = SpreadsheetApp.openById(SHEET_ID);
-  [TAB_USERS, TAB_QR, TAB_PENDING, TAB_TX, TAB_CAU_HINH, TAB_DOI].forEach(function (name) {
+  [TAB_USERS, TAB_QR, TAB_PENDING, TAB_TX, TAB_CAU_HINH, TAB_DOI, TAB_VOUCHER].forEach(function (name) {
     let sh = ss.getSheetByName(name);
     if (!sh) sh = ss.insertSheet(name);
     sh.getRange(1, 1, 1, HEADERS[name].length)
@@ -60,7 +63,11 @@ function setupSheets() {
     }
   });
 
-  Logger.log('Đã tạo 6 tab: users, daily_qr, pending, transactions, cau_hinh, doi_thuong');
+  // Tự cài lịch sao lưu Google Sheets hằng ngày (2h sáng giờ VN, giữ 30 ngày).
+  // Chạy setupSheets() lại lần nữa cũng không tạo trigger trùng.
+  caiTriggerSaoLuu_();
+
+  Logger.log('Đã tạo 7 tab: users, daily_qr, pending, transactions, cau_hinh, doi_thuong, vouchers + lịch sao lưu hằng ngày');
 }
 
 /* =========================================================
@@ -98,6 +105,15 @@ function doPost(e) {
       case 'getDoiThuong':    kq = getDoiThuong_(body); break;  // chỉ admin
       case 'xacNhanDoi':      kq = xacNhanDoi_(body); break;    // chỉ admin
       case 'tuChoiDoi':       kq = tuChoiDoi_(body); break;     // chỉ admin
+      case 'getTuDong':       kq = getTuDong_(body); break;     // chỉ admin
+      case 'luuTuDong':       kq = luuTuDong_(body); break;     // chỉ admin
+      case 'getTopThang':     kq = getTopThang_(); break;       // công khai
+      case 'getVouchers':     kq = getVouchers_(body); break;   // chỉ admin
+      case 'taoVoucher':      kq = taoVoucher_(body); break;    // chỉ admin
+      case 'dungVoucher':     kq = dungVoucher_(body); break;   // chỉ admin
+      case 'huyVoucher':      kq = huyVoucher_(body); break;    // chỉ admin
+      case 'getSaoLuu':       kq = getSaoLuu_(body); break;     // chỉ admin
+      case 'saoLuuNgay':      kq = saoLuuNgay_(body); break;    // chỉ admin
       default:                kq = { ok: false, msg: 'Action không hợp lệ: ' + action };
     }
     return traVe_(kq);
@@ -141,11 +157,12 @@ function sheet_(name) {
 // hang = 0 -> toàn bộ cột; hang = n -> chỉ dòng n.
 function apDungVanBan_(sh, name, hang) {
   const cotVanBan = {
-    users:        ['sdt', 'ngay_dang_ky'],
+    users:        ['sdt', 'ngay_dang_ky', 'ngay_sinh', 'ma_kh'],
     daily_qr:     ['date'],
-    pending:      ['sdt', 'ngay', 'gio'],
+    pending:      ['sdt', 'ngay', 'gio', 'ngay_sinh'],
     transactions: ['sdt', 'ngay', 'gio'],
     cau_hinh:     ['gia_tri'],     // giữ nguyên xuống dòng / dấu % trong thông báo
+    vouchers:     ['ma', 'sdt', 'ngay_het_han', 'ngay_tao', 'gio_tao', 'ngay_dung'],
   }[name] || [];
   cotVanBan.forEach(function (c) {
     const col = HEADERS[name].indexOf(c) + 1;
@@ -264,6 +281,38 @@ function sinhToken_() {
   return token;
 }
 
+// Mã thành viên / mã voucher: chữ in hoa + số, bỏ ký tự dễ nhầm (0/O/1/I/L)
+function sinhMa_(prefix) {
+  const pool = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  let ma = String(prefix || '');
+  for (let i = 0; i < 6; i++) {
+    ma += pool.charAt(Math.floor(Math.random() * pool.length));
+  }
+  return ma;
+}
+
+function sinhMaDuyNhat_(prefix, tab, cot) {
+  const daCo = docBang_(tab).map(function (r) { return String(r[cot] || ''); });
+  for (let lan = 0; lan < 30; lan++) {
+    const ma = sinhMa_(prefix);
+    if (daCo.indexOf(ma) < 0) return ma;
+  }
+  throw new Error('Không sinh được mã duy nhất, thử lại.');
+}
+
+// Trả mã thành viên của khách, khách cũ chưa có thì sinh và ghi vào cột cuối users
+function layMaKhach_(sdt) {
+  const s = sdtCuaO_(sdt);
+  const shU = sheet_(TAB_USERS);
+  const u = docBang_(TAB_USERS).filter(function (r) { return sdtCuaO_(r.sdt) === s; })[0];
+  if (!u) return '';
+  const co = String(u.ma_kh || '').trim();
+  if (co) return co;
+  const ma = sinhMaDuyNhat_('TV', TAB_USERS, 'ma_kh');
+  shU.getRange(u._row, cot_(TAB_USERS, 'ma_kh')).setNumberFormat('@').setValue(ma);
+  return ma;
+}
+
 /* =========================================================
    5. CÁC ACTION (đúng Phần 6 của tài liệu)
    ========================================================= */
@@ -300,13 +349,16 @@ function taoQR_(body) {
 function taoPending_(body) {
   const token = String(body.token || '').trim();
   const sdt = String(body.sdt || '').replace(/\D/g, '');
-  const ten = String(body.ten || '').trim().slice(0, 40);
+  const ten = String(body.ten || '').trim().replace(/\s+/g, ' ').slice(0, 40);
+  const ngaySinh = String(body.ngay_sinh || '').trim();
   const today = homNay_();
 
   // Validate đầu vào
   if (!token) return { ok: false, msg: 'Thiếu mã QR. Hãy quét lại mã tại quầy.' };
   if (!/^0\d{9}$/.test(sdt)) return { ok: false, msg: 'Số điện thoại phải đủ 10 số và bắt đầu bằng 0.' };
   if (!ten) return { ok: false, msg: 'Vui lòng nhập tên của bạn.' };
+  if (ten.split(' ').length < 2) return { ok: false, msg: 'Vui lòng nhập đầy đủ họ và tên (ít nhất 2 chữ).' };
+  if (!hopLeNgaySinh_(ngaySinh)) return { ok: false, msg: 'Ngày sinh không hợp lệ. Nhập đủ ngày / tháng / năm sinh.' };
 
   // Token phải đúng ngày hôm nay và còn active
   const qrHopLe = docBang_(TAB_QR).filter(function (r) {
@@ -342,7 +394,7 @@ function taoPending_(body) {
 
   // Tạo pending mới
   const id = 'p' + Date.now();
-  themDong_(TAB_PENDING, {
+  const pending = {
     id: id,
     sdt: sdt,
     ten: ten,
@@ -350,9 +402,38 @@ function taoPending_(body) {
     ngay: today,
     gio: bayGio_(),
     trang_thai: 'cho_xac_nhan',
-  });
+    ngay_sinh: ngaySinh,
+  };
+  themDong_(TAB_PENDING, pending);
+
+  // Công tắc "Tự động xác nhận": bật thì cộng điểm ngay, không qua chờ duyệt
+  if (String(docCauHinh_().tu_dong_xac_nhan || '') === '1') {
+    const shP = sheet_(TAB_PENDING);
+    shP.getRange(shP.getLastRow(), cot_(TAB_PENDING, 'trang_thai')).setValue('da_xac_nhan');
+    const diemMoi = congDiemVaGhiTx_(pending);
+    return {
+      ok: true,
+      ma: 'OK',
+      tu_dong: true,
+      id: id,
+      diem_tong: diemMoi,
+      msg: 'Đã tích điểm thành công! Bạn đang có ' + diemMoi + ' điểm.',
+    };
+  }
 
   return { ok: true, ma: 'OK', id: id, msg: 'Đã gửi yêu cầu, chờ chủ tiệm xác nhận' };
+}
+
+// Ngày sinh: 'yyyy-MM-dd', năm 1900..hôm nay, ngày có thật trên lịch
+function hopLeNgaySinh_(v) {
+  const s = String(v || '').trim();
+  const m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return false;
+  const y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]);
+  if (y < 1900) return false;
+  const dt = new Date(y, mo - 1, d);
+  if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== d) return false;
+  return s <= homNay_();
 }
 
 // Trạng thái "hôm nay đã có điểm" — trả kèm điểm hiện có để web hiện đúng
@@ -392,38 +473,56 @@ function xacNhan_(body) {
   // 1. Đánh dấu đã xác nhận
   shP.getRange(p._row, cot_(TAB_PENDING, 'trang_thai')).setValue('da_xac_nhan');
 
-  // 2. Cộng điểm
+  // 2. Cộng điểm + 3. Ghi lịch sử
+  const diemMoi = congDiemVaGhiTx_(p);
+
+  return { ok: true, msg: 'Đã xác nhận và cộng điểm (' + diemMoi + ' điểm)' };
+}
+
+// Dùng chung cho xacNhan_ và tự động xác nhận: +1 điểm khách, cập nhật users, ghi transactions
+function congDiemVaGhiTx_(p) {
+  const sdt = sdtCuaO_(p.sdt);
+  const ten = String(p.ten);
+  const ngaySinh = ngayCuaO_(p.ngay_sinh);
   const shU = sheet_(TAB_USERS);
   const u = docBang_(TAB_USERS).filter(function (r) {
-    return sdtCuaO_(r.sdt) === sdtCuaO_(p.sdt);
+    return sdtCuaO_(r.sdt) === sdt;
   })[0];
 
   let diemMoi = 1;
   if (u) {
     diemMoi = (Number(u.diem_tong) || 0) + 1;
     shU.getRange(u._row, cot_(TAB_USERS, 'diem_tong')).setValue(diemMoi);
-    shU.getRange(u._row, cot_(TAB_USERS, 'ten')).setValue(String(p.ten));
+    shU.getRange(u._row, cot_(TAB_USERS, 'ten')).setValue(ten);
+    if (ngaySinh) {
+      shU.getRange(u._row, cot_(TAB_USERS, 'ngay_sinh')).setNumberFormat('@').setValue(ngaySinh);
+    }
+    if (!String(u.ma_kh || '').trim()) {
+      const ma = sinhMaDuyNhat_('TV', TAB_USERS, 'ma_kh');
+      shU.getRange(u._row, cot_(TAB_USERS, 'ma_kh')).setNumberFormat('@').setValue(ma);
+    }
   } else {
     themDong_(TAB_USERS, {
-      sdt: sdtCuaO_(p.sdt),
-      ten: String(p.ten),
+      sdt: sdt,
+      ten: ten,
       diem_tong: 1,
       ngay_dang_ky: homNay_(),
+      ngay_sinh: ngaySinh,
+      ma_kh: sinhMaDuyNhat_('TV', TAB_USERS, 'ma_kh'),
     });
   }
 
-  // 3. Ghi lịch sử
   themDong_(TAB_TX, {
-    sdt: sdtCuaO_(p.sdt),
-    ten: String(p.ten),
+    sdt: sdt,
+    ten: ten,
     diem: 1,
     ngay: homNay_(),
     gio: bayGio_(),
     token: String(p.token),
-    pending_id: id,
+    pending_id: String(p.id),
   });
 
-  return { ok: true, msg: 'Đã xác nhận và cộng điểm (' + diemMoi + ' điểm)' };
+  return diemMoi;
 }
 
 // 4. tuChoi
@@ -460,6 +559,7 @@ function getPending_(body) {
         id: String(r.id),
         sdt: sdtCuaO_(r.sdt),
         ten: String(r.ten),
+        ngay_sinh: ngayCuaO_(r.ngay_sinh),
         ngay: ngayCuaO_(r.ngay),
         gio: gioCuaO_(r.gio),
       };
@@ -469,14 +569,33 @@ function getPending_(body) {
   return { ok: true, data: data };
 }
 
-// 6. getUsers — mảng các dòng [sdt, ten, diem_tong, ngay_dang_ky]
+// 6. getUsers — mảng các dòng [sdt, ten, diem_tong, ngay_dang_ky, ngay_sinh, ma_kh]
 function getUsers_(body) {
   const kiemTra = kiemTraAdmin_(body);
   if (kiemTra) return kiemTra;
 
-  const data = docBang_(TAB_USERS)
+  const rows = docBang_(TAB_USERS);
+  const shU = sheet_(TAB_USERS);
+  const daCoMa = {};
+  rows.forEach(function (r) {
+    const ma = String(r.ma_kh || '').trim();
+    if (ma) daCoMa[ma] = true;
+  });
+  const data = rows
     .map(function (r) {
-      return [sdtCuaO_(r.sdt), String(r.ten), Number(r.diem_tong) || 0, ngayCuaO_(r.ngay_dang_ky)];
+      let ma = String(r.ma_kh || '').trim();
+      if (!ma) {
+        // Khách cũ chưa có mã thành viên: sinh và ghi bù vào cột cuối
+        do {
+          ma = sinhMa_('TV');
+        } while (daCoMa[ma]);
+        daCoMa[ma] = true;
+        shU.getRange(r._row, cot_(TAB_USERS, 'ma_kh')).setNumberFormat('@').setValue(ma);
+      }
+      return [
+        sdtCuaO_(r.sdt), String(r.ten), Number(r.diem_tong) || 0,
+        ngayCuaO_(r.ngay_dang_ky), ngayCuaO_(r.ngay_sinh), ma,
+      ];
     })
     .sort(function (a, b) { return b[2] - a[2]; });
 
@@ -515,12 +634,23 @@ function getTransactions_(body) {
 // 9. getLichSu — KHÁCH tự tra lịch sử cắt của mình (không cần adminToken)
 // Khách chỉ biết SĐT của mình, trả đúng phần của SĐT đó.
 function getLichSu_(body) {
-  const sdt = String(body.sdt || '').replace(/\D/g, '');
+  let sdt = String(body.sdt || '').replace(/\D/g, '');
+  const ma = String(body.ma || '').trim().toUpperCase();
+  let uTheoMa = null;
+
+  if (!sdt && ma) {
+    uTheoMa = docBang_(TAB_USERS).filter(function (r) {
+      return String(r.ma_kh || '').trim().toUpperCase() === ma;
+    })[0];
+    if (!uTheoMa) return { ok: false, msg: 'Mã thành viên không đúng hoặc chưa được cấp.' };
+    sdt = sdtCuaO_(uTheoMa.sdt);
+  }
+
   if (!/^0\d{9}$/.test(sdt)) {
     return { ok: false, msg: 'Số điện thoại phải đủ 10 số và bắt đầu bằng 0.' };
   }
 
-  const u = docBang_(TAB_USERS).filter(function (r) {
+  const u = uTheoMa || docBang_(TAB_USERS).filter(function (r) {
     return sdtCuaO_(r.sdt) === sdt;
   })[0];
 
@@ -541,15 +671,31 @@ function getLichSu_(body) {
 
   const ten = u ? String(u.ten) : (tx.length ? String(tx[tx.length - 1].ten) : '');
 
+  const vouchers = docBang_(TAB_VOUCHER)
+    .filter(function (r) { return sdtCuaO_(r.sdt) === sdt; })
+    .map(function (r) {
+      return {
+        ma: String(r.ma || ''),
+        noi_dung: String(r.noi_dung || ''),
+        ngay_het_han: ngayCuaO_(r.ngay_het_han),
+        trang_thai: trangThaiVoucher_(r.trang_thai, r.ngay_het_han),
+        ngay_tao: ngayCuaO_(r.ngay_tao),
+        ngay_dung: ngayCuaO_(r.ngay_dung),
+      };
+    })
+    .reverse();
+
   return {
     ok: true,
     data: {
       sdt: sdt,
       ten: ten,
+      ma_kh: u ? layMaKhach_(sdt) : '',
       diem_tong: u ? (Number(u.diem_tong) || 0) : tx.length,
       so_lan: tx.length,
       lan_cuoi: lichSu.length ? lichSu[0] : null,
       lich_su: lichSu,
+      vouchers: vouchers,
     },
   };
 }
@@ -605,6 +751,69 @@ function datCauHinh_(khoa, giaTri) {
   } else {
     themDong_(TAB_CAU_HINH, { khoa: khoa, gia_tri: String(giaTri) });
   }
+}
+
+/* =========================================================
+   6b. TỰ ĐỘNG XÁC NHẬN (cấu hình tu_dong_xac_nhan = '1' | '0')
+   Bật: taoPending_ cộng điểm ngay khi khách gửi thông tin.
+   ========================================================= */
+function getTuDong_(body) {
+  const kiemTra = kiemTraAdmin_(body);
+  if (kiemTra) return kiemTra;
+  const cfg = docCauHinh_();
+  return { ok: true, bat: String(cfg.tu_dong_xac_nhan || '') === '1' };
+}
+
+function luuTuDong_(body) {
+  const kiemTra = kiemTraAdmin_(body);
+  if (kiemTra) return kiemTra;
+  const bat = body.bat ? '1' : '0';
+  datCauHinh_('tu_dong_xac_nhan', bat);
+  return {
+    ok: true,
+    bat: bat === '1',
+    msg: bat === '1'
+      ? 'Đã bật tự động xác nhận — khách gửi thông tin là được cộng điểm ngay.'
+      : 'Đã tắt tự động xác nhận — yêu cầu sẽ chờ chủ tiệm duyệt.',
+  };
+}
+
+/* =========================================================
+   6c. TOP KHÁCH CẮT NHIỀU NHẤT TRONG THÁNG (công khai, không lộ SĐT)
+   ========================================================= */
+function getTopThang_() {
+  const thang = homNay_().slice(0, 7);
+  const tx = docBang_(TAB_TX).filter(function (r) {
+    return ngayCuaO_(r.ngay).slice(0, 7) === thang;
+  });
+
+  const map = {};
+  tx.forEach(function (r) {
+    const sdt = sdtCuaO_(r.sdt);
+    if (!sdt) return;
+    if (!map[sdt]) map[sdt] = { ten: '', luot: 0 };
+    map[sdt].luot += Number(r.diem) || 1;
+    map[sdt].ten = String(r.ten || '');
+  });
+
+  // Che SĐT công khai: giữ 2 số đầu, phần còn lại thay bằng x (vd 09xxxxxxxx)
+  const cheSDT = function (sdt) {
+    const s = String(sdt || '').replace(/\D/g, '');
+    return (s.length >= 2 ? s.slice(0, 2) : '09') + 'xxxxxxxx';
+  };
+
+  const ds = Object.keys(map)
+    .map(function (k) { return { sdt: k, ten: map[k].ten, luot: map[k].luot }; })
+    .sort(function (a, b) {
+      return b.luot - a.luot || a.ten.localeCompare(b.ten, 'vi');
+    })
+    .slice(0, 10)
+    .map(function (x, i) {
+      // Chỉ trả tên + SĐT đã che + lượt; không trả SĐT thật, không trả ngày sinh
+      return { hang: i + 1, ten: x.ten || 'Khách', sdt_an: cheSDT(x.sdt), luot: x.luot };
+    });
+
+  return { ok: true, thang: thang, tong_luot: tx.length, ds: ds };
 }
 
 /* =========================================================
@@ -856,4 +1065,243 @@ function laActive_(v) {
   if (v === true || v === 1) return true;
   const s = String(v).trim().toLowerCase();
   return s === 'active' || s === 'true' || s === '1';
+}
+
+/* =========================================================
+   9. VOUCHER GIAM GIA (tab vouchers)
+   Cột: ma | sdt | ten | noi_dung | ngay_het_han | trang_thai
+        ngay_tao | gio_tao | ngay_dung
+   trang_thai trong sheet: chua_dung | da_dung | huy
+   Trạng thái trả ra có thêm het_han (chưa dùng nhưng quá hạn).
+   ========================================================= */
+function trangThaiVoucher_(tt, hetHan) {
+  const s = String(tt || '').trim().toLowerCase();
+  if (s === 'da_dung') return 'da_dung';
+  if (s === 'huy') return 'huy';
+  const han = ngayCuaO_(hetHan);
+  if (han && homNay_() > han) return 'het_han';
+  return 'chua_dung';
+}
+
+// Chỉ admin: xem toàn bộ voucher, mới nhất trước
+function getVouchers_(body) {
+  const kiemTra = kiemTraAdmin_(body);
+  if (kiemTra) return kiemTra;
+
+  const loc = String(body.loc || '').trim();   // '' | 'chua_dung' | 'da_dung' | 'huy' | 'het_han'
+  const data = docBang_(TAB_VOUCHER)
+    .map(function (r) {
+      return {
+        ma: String(r.ma || '').trim(),
+        sdt: sdtCuaO_(r.sdt),
+        ten: String(r.ten || ''),
+        noi_dung: String(r.noi_dung || ''),
+        ngay_het_han: ngayCuaO_(r.ngay_het_han),
+        trang_thai: trangThaiVoucher_(r.trang_thai, r.ngay_het_han),
+        ngay_tao: ngayCuaO_(r.ngay_tao),
+        gio_tao: gioCuaO_(r.gio_tao),
+        ngay_dung: ngayCuaO_(r.ngay_dung),
+      };
+    })
+    .filter(function (v) { return !loc || v.trang_thai === loc; })
+    .reverse();
+
+  return { ok: true, data: data };
+}
+
+// Chỉ admin: tặng voucher cho một khách
+// body = { adminToken, sdt, noi_dung, ngay_het_han }
+function taoVoucher_(body) {
+  const kiemTra = kiemTraAdmin_(body);
+  if (kiemTra) return kiemTra;
+
+  const sdt = String(body.sdt || '').replace(/\D/g, '');
+  const noiDung = String(body.noi_dung || '').trim().replace(/\s+/g, ' ').slice(0, 120);
+  const hetHan = ngayCuaO_(body.ngay_het_han);
+
+  if (!/^0\d{9}$/.test(sdt)) return { ok: false, msg: 'Số điện thoại khách phải đủ 10 số, bắt đầu bằng 0.' };
+  if (!noiDung) return { ok: false, msg: 'Nhập nội dung voucher, ví dụ "Giảm 20% dịch vụ".' };
+  if (hetHan && !/^\d{4}-\d{2}-\d{2}$/.test(hetHan)) return { ok: false, msg: 'Ngày hết hạn phải dạng dd/mm/yyyy.' };
+  if (hetHan && hetHan < homNay_()) return { ok: false, msg: 'Ngày hết hạn đã qua, chọn ngày từ hôm nay trở đi.' };
+
+  const u = docBang_(TAB_USERS).filter(function (r) { return sdtCuaO_(r.sdt) === sdt; })[0];
+  if (!u) return { ok: false, msg: 'Số này chưa có trong danh sách khách. Khách cần cắt tóc ít nhất một lần.' };
+
+  const ma = sinhMaDuyNhat_('VC', TAB_VOUCHER, 'ma');
+  themDong_(TAB_VOUCHER, {
+    ma: ma,
+    sdt: sdt,
+    ten: String(u.ten || 'Khách'),
+    noi_dung: noiDung,
+    ngay_het_han: hetHan,
+    trang_thai: 'chua_dung',
+    ngay_tao: homNay_(),
+    gio_tao: bayGio_(),
+    ngay_dung: '',
+  });
+
+  return { ok: true, ma: ma, msg: 'Đã tặng voucher ' + ma + ' cho ' + String(u.ten || 'khách') + '.' };
+}
+
+// Chỉ admin: khách dùng voucher tại quầy
+// body = { adminToken, ma }
+function dungVoucher_(body) {
+  const kiemTra = kiemTraAdmin_(body);
+  if (kiemTra) return kiemTra;
+
+  const ma = String(body.ma || '').trim().toUpperCase();
+  if (!ma) return { ok: false, msg: 'Thiếu mã voucher.' };
+
+  const rows = docBang_(TAB_VOUCHER);
+  const v = rows.filter(function (r) { return String(r.ma || '').trim().toUpperCase() === ma; })[0];
+  if (!v) return { ok: false, msg: 'Không tìm thấy voucher ' + ma + '.' };
+
+  const tt = trangThaiVoucher_(v.trang_thai, v.ngay_het_han);
+  if (tt === 'da_dung') return { ok: false, msg: 'Voucher này đã dùng rồi.' };
+  if (tt === 'huy') return { ok: false, msg: 'Voucher này đã bị huỷ.' };
+  if (tt === 'het_han') return { ok: false, msg: 'Voucher này đã hết hạn.' };
+
+  const sh = sheet_(TAB_VOUCHER);
+  sh.getRange(v._row, cot_(TAB_VOUCHER, 'trang_thai')).setValue('da_dung');
+  sh.getRange(v._row, cot_(TAB_VOUCHER, 'ngay_dung')).setNumberFormat('@').setValue(homNay_());
+
+  return { ok: true, msg: 'Đã dùng voucher ' + ma + ' · ' + String(v.noi_dung || '') };
+}
+
+// Chỉ admin: huỷ voucher còn hiệu lực
+// body = { adminToken, ma }
+function huyVoucher_(body) {
+  const kiemTra = kiemTraAdmin_(body);
+  if (kiemTra) return kiemTra;
+
+  const ma = String(body.ma || '').trim().toUpperCase();
+  if (!ma) return { ok: false, msg: 'Thiếu mã voucher.' };
+
+  const v = docBang_(TAB_VOUCHER).filter(function (r) { return String(r.ma || '').trim().toUpperCase() === ma; })[0];
+  if (!v) return { ok: false, msg: 'Không tìm thấy voucher ' + ma + '.' };
+
+  const tt = trangThaiVoucher_(v.trang_thai, v.ngay_het_han);
+  if (tt === 'da_dung') return { ok: false, msg: 'Voucher đã dùng thì không huỷ được.' };
+  if (tt === 'huy') return { ok: false, msg: 'Voucher này đã huỷ rồi.' };
+
+  sheet_(TAB_VOUCHER).getRange(v._row, cot_(TAB_VOUCHER, 'trang_thai')).setValue('huy');
+  return { ok: true, msg: 'Đã huỷ voucher ' + ma + '.' };
+}
+
+/* =========================================================
+   10. SAO LUU GOOGLE SHEETS HANG NGAY
+   Mỗi ngày copy cả file Sheet sang bản sao tên
+   SAO_LUU_TichDiem_yyyy-MM-dd_HHmm, giữ 30 ngày.
+   Trigger cài bởi setupSheets() / caiTriggerSaoLuu_().
+   ========================================================= */
+const BACKUP_PREFIX = 'SAO_LUU_TichDiem_';
+const BACKUP_GIU_NGAY = 30;
+const BACKUP_TEN_HAM = 'saoLuuTuDong';
+
+function _thuMucSheet_() {
+  const file = DriveApp.getFileById(SHEET_ID);
+  const parents = file.getParents();
+  return parents.hasNext() ? parents.next() : DriveApp.getRootFolder();
+}
+
+function _tenSaoLuu_(ngay, gio) {
+  return BACKUP_PREFIX + ngay + '_' + String(gio || '').replace(/:/g, '');
+}
+
+function _lamSachSaoLuuCu_(folder, giuNgay) {
+  const cat = new Date(Date.now() - giuNgay * 24 * 3600 * 1000);
+  const it = folder.getFiles();
+  let daXoa = 0;
+  while (it.hasNext()) {
+    const f = it.next();
+    if (String(f.getName()).indexOf(BACKUP_PREFIX) === 0 && f.getDateCreated().getTime() < cat.getTime()) {
+      try { f.setTrashed(true); daXoa++; } catch (err) { /* bỏ qua file không xoá được */ }
+    }
+  }
+  return daXoa;
+}
+
+// Chụp lại bản sao Sheet. Chạy tay từ editor hoặc từ trigger hằng ngày.
+function saoLuuTuDong() {
+  const folder = _thuMucSheet_();
+  const ten = _tenSaoLuu_(homNay_(), bayGio_().slice(0, 5));
+  const ban = DriveApp.getFileById(SHEET_ID).makeCopy(ten, folder);
+  _lamSachSaoLuuCu_(folder, BACKUP_GIU_NGAY);
+  datCauHinh_('sao_luu_lan_cuoi', new Date().toISOString());
+  datCauHinh_('sao_luu_ten_file', ten);
+  return { ok: true, ten: ten, id: ban.getId(), msg: 'Đã sao lưu: ' + ten };
+}
+
+// Cài trigger hằng ngày 2h sáng giờ VN. Gọi lại không tạo trùng.
+function caiTriggerSaoLuu_() {
+  const daCo = ScriptApp.getProjectTriggers().filter(function (t) {
+    return t.getHandlerFunction() === BACKUP_TEN_HAM;
+  });
+  daCo.forEach(function (t) { ScriptApp.deleteTrigger(t); });
+
+  ScriptApp.newTrigger(BACKUP_TEN_HAM)
+    .timeBased()
+    .atHour(2)
+    .nearMinute(0)
+    .everyDays(1)
+    .inTimezone(TZ)
+    .create();
+
+  datCauHinh_('sao_luu_tu_dong', '1');
+  return { ok: true, msg: 'Đã cài lịch sao lưu 2h sáng mỗi ngày (giờ VN).' };
+}
+
+function _trangThaiSaoLuu_() {
+  const cfg = docCauHinh_();
+  const folder = _thuMucSheet_();
+  const ds = [];
+  const it = folder.getFiles();
+  while (it.hasNext()) {
+    const f = it.next();
+    if (String(f.getName()).indexOf(BACKUP_PREFIX) === 0) {
+      ds.push({
+        ten: f.getName(),
+        ngay: Utilities.formatDate(f.getDateCreated(), TZ, 'yyyy-MM-dd'),
+        gio: Utilities.formatDate(f.getDateCreated(), TZ, 'HH:mm'),
+        size: f.getSize(),
+      });
+    }
+  }
+  ds.sort(function (a, b) { return b.ten.localeCompare(a.ten); });
+
+  const trigger = ScriptApp.getProjectTriggers().filter(function (t) {
+    return t.getHandlerFunction() === BACKUP_TEN_HAM;
+  });
+
+  return {
+    lan_cuoi: String(cfg.sao_luu_lan_cuoi || ''),
+    ten_file: String(cfg.sao_luu_ten_file || ''),
+    co_trigger: trigger.length > 0,
+    giu_ngay: BACKUP_GIU_NGAY,
+    so_ban: ds.length,
+    danh_sach: ds.slice(0, 10),
+  };
+}
+
+// Chỉ admin: xem trạng thái sao lưu
+function getSaoLuu_(body) {
+  const kiemTra = kiemTraAdmin_(body);
+  if (kiemTra) return kiemTra;
+  try {
+    return { ok: true, data: _trangThaiSaoLuu_() };
+  } catch (err) {
+    return { ok: false, msg: 'Không đọc được trạng thái sao lưu: ' + err.message };
+  }
+}
+
+// Chỉ admin: sao lưu ngay một bản
+function saoLuuNgay_(body) {
+  const kiemTra = kiemTraAdmin_(body);
+  if (kiemTra) return kiemTra;
+  try {
+    const kq = saoLuuTuDong();
+    return { ok: true, msg: kq.msg, data: _trangThaiSaoLuu_() };
+  } catch (err) {
+    return { ok: false, msg: 'Sao lưu lỗi: ' + err.message + '. Kiểm tra quyền Drive của tài khoản chạy script.' };
+  }
 }

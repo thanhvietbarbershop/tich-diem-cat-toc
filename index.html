@@ -4,7 +4,29 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#100e0c">
-<title>Tích điểm — Tiệm cắt tóc Thành Việt</title>
+<title>Thành Việt Barbershop - Tích điểm</title>
+<meta name="description" content="Tích điểm cắt tóc tại Thành Việt Barbershop — quét mã QR sau khi cắt để tích điểm, xem điểm và lịch sử cắt tóc.">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/svg+xml" href="logo.svg">
+<link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Thành Việt">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<!-- Open Graph: ảnh + tiêu đề khi dán link vào Zalo / Facebook / Messenger -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Thành Việt Barbershop">
+<meta property="og:title" content="Thành Việt Barbershop - Tích điểm">
+<meta property="og:description" content="Quét mã QR sau khi cắt để tích điểm. Xem điểm và lịch sử cắt tóc ngay trên web.">
+<meta property="og:image" content="https://barbershopthanhviet.vercel.app/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="TV Barber Shop — Thành Việt Barbershop">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Thành Việt Barbershop - Tích điểm">
+<meta name="twitter:description" content="Quét mã QR sau khi cắt để tích điểm. Xem điểm và lịch sử cắt tóc ngay trên web.">
+<meta name="twitter:image" content="https://barbershopthanhviet.vercel.app/og-image.png">
 <style>
   :root{
     --bg:#100e0c; --bg2:#181410; --card:#1c1815; --card2:#251f19;
@@ -100,12 +122,13 @@
   }
   label svg{width:15px;height:15px;color:var(--gold);opacity:.85}
   label:first-of-type{margin-top:0}
-  input[type=tel],input[type=text]{
+  input[type=tel],input[type=text],input[type=date]{
     width:100%;padding:14px 15px;font-size:16.5px;color:var(--ink);
     background:#161310;border:1px solid var(--line2);border-radius:13px;
     outline:none;transition:border-color .15s, box-shadow .15s, background .15s;
   }
   input[type=tel]{letter-spacing:.06em;font-variant-numeric:tabular-nums}
+  input[type=date]{color-scheme:dark;min-height:52px;letter-spacing:.02em}
   input:focus{border-color:var(--gold);background:#1b1712;box-shadow:0 0 0 3px rgba(226,180,85,.14)}
   input::placeholder{color:#6b5f50;letter-spacing:0}
   .err{color:var(--bad);font-size:12.5px;margin:6px 0 0;min-height:16px}
@@ -187,6 +210,13 @@
   .act .at b{display:block;font-size:15.5px;font-weight:800;line-height:1.3}
   .act .at small{display:block;color:var(--muted);font-size:12px;margin-top:2px;line-height:1.4}
   .act .chev{color:#6d6154;font-size:22px;font-weight:800;flex:0 0 auto;line-height:1}
+  .home-nho{
+    display:flex;align-items:center;gap:10px;margin-top:12px;
+    background:#161310;border:1px dashed rgba(226,180,85,.4);border-radius:14px;padding:11px 13px;
+    font-size:12.5px;color:var(--muted);line-height:1.45;
+  }
+  .home-nho b{color:var(--gold);font-variant-numeric:tabular-nums;letter-spacing:.02em}
+  .home-nho a{margin-left:auto;flex:0 0 auto;color:var(--gold);text-decoration:none;font-weight:800;font-size:12px;border-bottom:1px dotted rgba(226,180,85,.4)}
 
   .act.chinh{
     background:linear-gradient(160deg,#3b2d15,#241b10 70%);
@@ -200,6 +230,29 @@
   }
   .act.chinh .at b{font-size:16.5px;color:#fff5e2}
   .act.chinh .chev{color:var(--gold)}
+
+  /* ---------- bảng vàng tháng (top khách cắt nhiều nhất) ---------- */
+  .top-board{list-style:none;margin:4px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
+  .top-board li{
+    display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:13px;
+    background:#161310;border:1px solid var(--line2);
+  }
+  .top-board .rk{
+    width:28px;height:28px;flex:0 0 auto;border-radius:9px;display:grid;place-items:center;
+    font-weight:900;font-size:13px;color:#c6b9a6;background:#221c16;border:1px solid var(--line2);
+    font-variant-numeric:tabular-nums;
+  }
+  .top-board li.h1 .rk{background:linear-gradient(180deg,#f2c86c,#cda044);color:#2a1e06;border-color:rgba(226,180,85,.6)}
+  .top-board li.h2 .rk{background:linear-gradient(180deg,#e4e7ea,#a9b0b8);color:#1c1f23;border-color:#c9ced4}
+  .top-board li.h3 .rk{background:linear-gradient(180deg,#e0a878,#b97542);color:#2a1606;border-color:#cf9462}
+  .top-board .tn{flex:1;min-width:0;font-weight:800;font-size:14.5px;line-height:1.3}
+  .top-board .tn b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .top-board .tsdt{
+    display:block;margin-top:1px;font-weight:600;font-size:11.5px;color:var(--muted);
+    letter-spacing:.04em;font-variant-numeric:tabular-nums;white-space:nowrap;
+  }
+  .top-board .tl{flex:0 0 auto;font-weight:900;font-size:13px;color:var(--gold);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .top-board li.h1{border-color:rgba(226,180,85,.5);background:linear-gradient(160deg,#2a2114,#191511)}
 
   /* ---------- quét QR ---------- */
   #reader{
@@ -352,7 +405,7 @@
         </svg>
       </div>
       <div class="titles">
-        <h1>Tiệm cắt tóc <b>Thành Việt</b></h1>
+        <h1>Thành Việt <b>Barbershop</b></h1>
         <p>Tích điểm khách quen · mỗi ngày một điểm</p>
       </div>
     </div>
@@ -449,6 +502,23 @@
         </span>
         <span class="chev">›</span>
       </button>
+    </div>
+
+    <!-- nhớ SĐT trên máy khách: mở lại là thấy lối tắt xem điểm / lịch sử -->
+    <div id="home-nho" class="home-nho hidden"></div>
+
+    <!-- bảng vàng tháng: top khách cắt nhiều nhất -->
+    <div class="card hidden" id="top-card" style="margin-top:14px">
+      <h2>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M8 4h8v5a4 4 0 0 1-8 0z"/>
+          <path d="M8 5.5H5.2a.9.9 0 0 0-.9 1c.1 1.9 1.2 3.2 3.5 3.4M16 5.5h2.8a.9.9 0 0 1 .9 1c-.1 1.9-1.2 3.2-3.5 3.4"/>
+          <path d="M12 13v3.5M8.5 20h7M10 16.5h4l.6 3.5H9.4z"/>
+        </svg>
+        Top Người Cắt Nhiều Nhất Tháng này
+      </h2>
+      <p class="sub" id="top-sub">Khách cắt nhiều nhất tháng.</p>
+      <ol class="top-board" id="top-list"></ol>
     </div>
   </div>
 
@@ -592,11 +662,20 @@
           <circle cx="12" cy="8" r="3.6"/>
           <path d="M4.5 20a7.5 7.5 0 0 1 15 0"/>
         </svg>
-        Tên của bạn
+        Họ và tên
       </label>
       <input id="ten" type="text" maxlength="40"
-             autocomplete="name" placeholder="Ví dụ: Anh Tuấn">
+             autocomplete="name" placeholder="Ví dụ: Nguyễn Văn Tuấn">
       <p class="err" id="ten-err"></p>
+
+      <label for="ngay-sinh">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M8 3v4M16 3v4M3 10h18"/>
+        </svg>
+        Ngày tháng năm sinh
+      </label>
+      <input id="ngay-sinh" type="date" min="1900-01-01" autocomplete="bday">
+      <p class="err" id="ngay-sinh-err"></p>
 
       <button type="submit" id="btn-gui">Xác nhận tích điểm</button>
     </form>
@@ -616,7 +695,7 @@
           <rect x="7" y="2.5" width="10" height="19" rx="2.4"/>
           <path d="M10.5 18.5h3"/>
         </svg>
-        <b>Nhập SĐT<br>và tên</b>
+        <b>Nhập SĐT, họ tên,<br>ngày sinh</b>
       </div>
       <div class="step">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
@@ -626,6 +705,22 @@
         <b>Chủ tiệm<br>xác nhận</b>
       </div>
     </div>
+  </div>
+
+  <!-- ============ 2b. XÁC NHẬN LẠI THÔNG TIN ============ -->
+  <div id="view-xacnhan" class="card hidden">
+    <div class="center">
+      <div class="big-icon wait">?</div>
+      <h2 style="justify-content:center">Bạn đã chắc chắn chưa?</h2>
+      <p class="sub" style="margin-bottom:0">Kiểm tra kỹ thông tin bên dưới rồi bấm xác nhận gửi.</p>
+    </div>
+    <div class="info">
+      <div class="row"><span>Số điện thoại</span><span id="xn-sdt">—</span></div>
+      <div class="row"><span>Họ và tên</span><span id="xn-ten">—</span></div>
+      <div class="row"><span>Ngày sinh</span><span id="xn-ngay-sinh">—</span></div>
+    </div>
+    <button type="button" id="btn-xn-gui">Xác nhận gửi</button>
+    <button type="button" class="ghost" id="btn-xn-sua">← Sửa lại</button>
   </div>
 
   <!-- ============ 3. KẾT QUẢ ============ -->
@@ -693,7 +788,7 @@
    ========================================================= */
 
 const $ = (id) => document.getElementById(id);
-const views = ['view-home', 'view-thongbao', 'view-kiemtra', 'view-scan', 'view-form', 'view-done'];
+const views = ['view-home', 'view-thongbao', 'view-kiemtra', 'view-scan', 'view-form', 'view-xacnhan', 'view-done'];
 
 let tokenHienTai = '';   // token của mã QR đang dùng
 let scanner = null;      // instance html5-qrcode
@@ -989,43 +1084,88 @@ $('btn-kt-full').addEventListener('click', () => {
   location.href = 'lichsu.html' + (sdt ? '?sdt=' + encodeURIComponent(sdt) : '');
 });
 
-/* ---------- gửi yêu cầu tích điểm ---------- */
-$('form-tich').addEventListener('submit', async (ev) => {
+/* ---------- gửi yêu cầu tích điểm: form -> xác nhận lại -> gửi ---------- */
+let thongTinTam = null;   // { sdt, ten, ngay_sinh } sau khi kiểm tra hợp lệ
+
+$('form-tich').addEventListener('submit', (ev) => {
   ev.preventDefault();
 
   const sdt = $('sdt').value.replace(/\D/g, '');
-  const ten = $('ten').value.trim();
+  const ten = $('ten').value.trim().replace(/\s+/g, ' ');
+  const ngaySinh = $('ngay-sinh').value;
   let hopLe = true;
 
   $('sdt-err').textContent = '';
   $('ten-err').textContent = '';
+  $('ngay-sinh-err').textContent = '';
 
   if (!hopLeSDT(sdt)) {
     $('sdt-err').textContent = 'Số điện thoại phải đủ 10 số và bắt đầu bằng 0.';
     hopLe = false;
   }
   if (!ten) {
-    $('ten-err').textContent = 'Vui lòng nhập tên của bạn.';
+    $('ten-err').textContent = 'Vui lòng nhập họ và tên của bạn.';
+    hopLe = false;
+  } else if (ten.split(' ').length < 2) {
+    $('ten-err').textContent = 'Vui lòng nhập đầy đủ họ và tên (ít nhất 2 chữ).';
+    hopLe = false;
+  }
+  if (!ngaySinh) {
+    $('ngay-sinh-err').textContent = 'Vui lòng nhập đủ ngày / tháng / năm sinh.';
+    hopLe = false;
+  } else if (!hopLeNgaySinh(ngaySinh)) {
+    $('ngay-sinh-err').textContent = 'Ngày sinh không hợp lệ.';
     hopLe = false;
   }
   if (!hopLe) return;
 
-  const nut = $('btn-gui');
+  // Lưu tạm rồi sang màn "Bạn đã chắc chắn chưa?" để khách soát lại
+  thongTinTam = { sdt, ten, ngay_sinh: ngaySinh };
+  $('xn-sdt').textContent = dinhDangSDT(sdt);
+  $('xn-ten').textContent = ten;
+  $('xn-ngay-sinh').textContent = ngayDayDu(ngaySinh);
+  showView('view-xacnhan');
+  setTimeout(() => $('btn-xn-gui').focus(), 120);
+});
+
+$('btn-xn-sua').addEventListener('click', () => {
+  showView('view-form');
+  setTimeout(() => $('ten').focus(), 120);
+});
+
+$('btn-xn-gui').addEventListener('click', async () => {
+  if (!thongTinTam) { showView('view-form'); return; }
+
+  const { sdt, ten, ngay_sinh } = thongTinTam;
+  const nut = $('btn-xn-gui');
   nut.disabled = true;
   nut.textContent = 'Đang gửi…';
 
   try {
-    const kq = await goiAPI('taoPending', { token: tokenHienTai, sdt, ten });
+    const kq = await goiAPI('taoPending', { token: tokenHienTai, sdt, ten, ngay_sinh });
 
     if (kq.ok) {
       // nhớ SĐT để trang lịch sử mở nhanh, không phải gõ lại
       localStorage.setItem('khach_sdt', sdt);
       sdtVuaGui = sdt;
+      veNhoSdt();
       $('btn-xem-lich-su').classList.remove('hidden');
 
-      hienKetQua('ok', 'Đã gửi yêu cầu',
-        'Đưa điện thoại cho chủ tiệm bấm xác nhận là có điểm.',
-        { 'Số điện thoại': dinhDangSDT(sdt), 'Tên': ten, 'Trạng thái': 'Chờ chủ tiệm xác nhận' });
+      const info = {
+        'Số điện thoại': dinhDangSDT(sdt),
+        'Họ và tên': ten,
+        'Ngày sinh': ngayDayDu(ngay_sinh),
+      };
+
+      if (kq.tu_dong) {
+        // Tiệm đang bật tự động xác nhận — điểm vào ngay
+        info['Điểm hiện có'] = String(kq.diem_tong || 0);
+        hienKetQua('ok', 'Đã tích điểm!', kq.msg || 'Điểm đã được cộng vào tài khoản của bạn.', info);
+      } else {
+        info['Trạng thái'] = 'Chờ chủ tiệm xác nhận';
+        hienKetQua('ok', 'Đã gửi yêu cầu',
+          'Đưa điện thoại cho chủ tiệm bấm xác nhận là có điểm.', info);
+      }
     } else if (kq.ma === 'DA_TICH') {
       // Hôm nay đã có điểm — báo rõ, không để khách tưởng vừa tích được
       localStorage.setItem('khach_sdt', sdt);
@@ -1034,7 +1174,7 @@ $('form-tich').addEventListener('submit', async (ev) => {
 
       const info = {
         'Số điện thoại': dinhDangSDT(sdt),
-        'Tên': kq.ten || ten,
+        'Họ và tên': kq.ten || ten,
         'Điểm hiện có': String(kq.diem_tong || 0),
       };
       if (kq.luc) info['Ghi nhận lúc'] = kq.luc;
@@ -1045,12 +1185,12 @@ $('form-tich').addEventListener('submit', async (ev) => {
       $('btn-xem-lich-su').classList.remove('hidden');
       hienKetQua('wait', 'Đang chờ chủ tiệm xác nhận',
         kq.msg || 'Yêu cầu hôm nay đã gửi rồi, không cần gửi lại.',
-        { 'Số điện thoại': dinhDangSDT(sdt), 'Tên': ten });
+        { 'Số điện thoại': dinhDangSDT(sdt), 'Họ và tên': ten, 'Ngày sinh': ngayDayDu(ngay_sinh) });
     } else if (kq.ma === 'BI_TU_CHOI') {
       $('btn-xem-lich-su').classList.add('hidden');
       hienKetQua('bad', 'Hôm nay chưa được duyệt',
         kq.msg || 'Yêu cầu hôm nay chưa được duyệt. Mai quay lại tích điểm nhé.',
-        { 'Số điện thoại': dinhDangSDT(sdt), 'Tên': ten });
+        { 'Số điện thoại': dinhDangSDT(sdt), 'Họ và tên': ten });
     } else {
       $('btn-xem-lich-su').classList.add('hidden');
       hienKetQua('bad', 'Chưa tích được điểm', kq.msg || 'Có lỗi xảy ra, thử lại giúp tiệm nhé.');
@@ -1059,7 +1199,7 @@ $('form-tich').addEventListener('submit', async (ev) => {
     hienKetQua('bad', 'Mất kết nối', err.message);
   } finally {
     nut.disabled = false;
-    nut.textContent = 'Xác nhận tích điểm';
+    nut.textContent = 'Xác nhận gửi';
   }
 });
 
@@ -1089,10 +1229,13 @@ function hienKetQua(loai, tieuDe, msg, info) {
 
 /* ---------- quay lại / thử lại ---------- */
 $('btn-lam-lai').addEventListener('click', () => {
-  $('sdt').value = '';
+  $('sdt').value = localStorage.getItem('khach_sdt') || '';
   $('ten').value = '';
+  $('ngay-sinh').value = '';
   $('sdt-err').textContent = '';
   $('ten-err').textContent = '';
+  $('ngay-sinh-err').textContent = '';
+  thongTinTam = null;
   // Khách quét mã ngoài quầy: giữ token để nhập lại; khách vào từ trang chính: về trang chính
   if (tokenHienTai && !laKhachTuTrangChinh()) moForm(tokenHienTai);
   else { tokenHienTai = ''; showView('view-home'); }
@@ -1133,13 +1276,65 @@ function gioNgan(s) {
   return v.length >= 5 ? v.slice(0, 5) : v;
 }
 
+/* ---------- top người cắt nhiều nhất tháng (công khai, SĐT đã che dạng 09xxxxxxxx) ---------- */
+async function taiTopThang() {
+  try {
+    const kq = await goiAPI('getTopThang');
+    if (!kq.ok || !kq.ds || !kq.ds.length) {
+      $('top-card').classList.add('hidden');
+      return;
+    }
+    const thang = String(kq.thang || '');   // yyyy-MM
+    const nhanThang = thang.length === 7
+      ? 'Tháng ' + Number(thang.slice(5, 7)) + '/' + thang.slice(0, 4)
+      : 'Tháng này';
+    $('top-sub').textContent = nhanThang;
+    $('top-list').innerHTML = kq.ds.map((x) => {
+      const hang = Number(x.hang) || 0;
+      const an = String(x.sdt_an || '').trim();
+      return `<li class="${hang <= 3 ? 'h' + hang : ''}">
+          <span class="rk">${esc(hang)}</span>
+          <span class="tn">
+            <b>${esc(x.ten || 'Khách')}</b>
+            ${an ? `<span class="tsdt">${esc(an)}</span>` : ''}
+          </span>
+          <span class="tl">${esc(x.luot)} lượt</span>
+        </li>`;
+    }).join('');
+    $('top-card').classList.remove('hidden');
+  } catch (err) { /* mất mạng: ẩn bảng vàng */ }
+}
+
+/* ---------- nhớ SĐT trên máy khách ---------- */
+function veNhoSdt() {
+  const sdt = (localStorage.getItem('khach_sdt') || '').replace(/\D/g, '');
+  const box = $('home-nho');
+  if (!hopLeSDT(sdt)) {
+    box.classList.add('hidden');
+    box.innerHTML = '';
+    return;
+  }
+  if (!$('sdt').value) $('sdt').value = sdt;
+  if (!$('kt-sdt').value) $('kt-sdt').value = sdt;
+  box.innerHTML = '<span>Đã nhớ số <b>' + esc(dinhDangSDT(sdt)) + '</b></span>' +
+    '<a href="lichsu.html?sdt=' + encodeURIComponent(sdt) + '">Xem điểm &amp; lịch sử →</a>';
+  box.classList.remove('hidden');
+}
+
 /* ---------- khởi động ---------- */
 (function khoiDong() {
   const token = (new URLSearchParams(location.search).get('token') || '').trim();
   coToken = !!token;
 
+  // chặn chọn ngày sinh tương lai ngay trên lịch
+  $('ngay-sinh').max = homNayStr();
+
+  // khách quay lại trên cùng máy: điền sẵn SĐT vào form tích điểm
+  veNhoSdt();
+
   // tải thông báo sau khi biết có token hay không — khách quét mã không bị chặn
   taiThongBao();
+  taiTopThang();
 
   if (token) {
     // khách quét mã tại quầy -> vào thẳng form, bỏ qua trang chính
@@ -1155,6 +1350,14 @@ function gioNgan(s) {
 
 // Tắt camera khi rời trang để nhả đèn báo
 window.addEventListener('pagehide', dungCamera);
+</script>
+<script>
+// Đăng ký service worker để cài như app và mở nhanh hơn (bỏ qua nếu không hỗ trợ)
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  });
+}
 </script>
 </body>
 </html>

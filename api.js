@@ -69,11 +69,12 @@ const DEMO_ADMIN = 'demo';
 function demoDB() {
   let db = null;
   try { db = JSON.parse(localStorage.getItem(DEMO_KEY) || 'null'); } catch (e) { db = null; }
-  if (!db) db = { users: [], pending: [], tx: [], qr: [], doi: [] };
+  if (!db) db = { users: [], pending: [], tx: [], qr: [], doi: [], vouchers: [] };
   // dữ liệu demo cũ có thể thiếu mảng — thiếu là hỏng cả trang, dựng lại cho đủ
-  ['users', 'pending', 'tx', 'qr', 'doi'].forEach((k) => {
+  ['users', 'pending', 'tx', 'qr', 'doi', 'vouchers'].forEach((k) => {
     if (!Array.isArray(db[k])) db[k] = [];
   });
+  if (!db.backup) db.backup = { lan_cuoi: '', ten_file: '', co_trigger: true, ds: [] };
   if (!db.config) {
     db.config = {
       thong_bao_bat: '0',
@@ -82,12 +83,52 @@ function demoDB() {
       uu_dai_tu: '',
       uu_dai_den: '',
       uu_dai_ds: '10|Cắt tóc miễn phí 1 lần\n20|Giảm 30% dịch vụ uốn tóc',
+      tu_dong_xac_nhan: '0',
     };
   }
   // dữ liệu demo tạo từ bản cũ chưa có 2 khoá ngày
   if (db.config.uu_dai_tu === undefined) db.config.uu_dai_tu = '';
   if (db.config.uu_dai_den === undefined) db.config.uu_dai_den = '';
+  if (db.config.tu_dong_xac_nhan === undefined) db.config.tu_dong_xac_nhan = '0';
+
+  // Khách cũ chưa có mã thành viên thì sinh bù, khớp backend layMaKhach_
+  let doiMa = false;
+  db.users.forEach((u) => {
+    if (!u.ma_kh) { u.ma_kh = demoMaDuyNhat(db, 'TV'); doiMa = true; }
+  });
+  db.vouchers.forEach((v) => {
+    if (!v.ma) { v.ma = demoMaDuyNhat(db, 'VC'); doiMa = true; }
+  });
+  if (doiMa) demoSave(db);
   return db;
+}
+
+// Mã thành viên / voucher: chữ in hoa + số, bỏ ký tự dễ nhầm (0/O/1/I/L)
+function demoSinhMa(prefix) {
+  const pool = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  let ma = String(prefix || '');
+  for (let i = 0; i < 6; i++) ma += pool.charAt(Math.floor(Math.random() * pool.length));
+  return ma;
+}
+
+function demoMaDuyNhat(db, prefix) {
+  const co = new Set();
+  db.users.forEach((u) => co.add(u.ma_kh));
+  db.vouchers.forEach((v) => co.add(v.ma));
+  for (let lan = 0; lan < 30; lan++) {
+    const ma = demoSinhMa(prefix);
+    if (!co.has(ma)) return ma;
+  }
+  return prefix + Date.now().toString(36).toUpperCase();
+}
+
+function demoTrangThaiVoucher(tt, hetHan) {
+  const s = String(tt || '').trim().toLowerCase();
+  if (s === 'da_dung') return 'da_dung';
+  if (s === 'huy') return 'huy';
+  const han = String(hetHan || '').trim();
+  if (han && demoHomNay() > han) return 'het_han';
+  return 'chua_dung';
 }
 
 // Đọc cấu hình ưu đãi demo — cùng định dạng "moc|tên" với Apps Script
@@ -128,6 +169,28 @@ function demoDiemTrongKy(db, sdt, tu, den) {
 
 function demoSave(db) { localStorage.setItem(DEMO_KEY, JSON.stringify(db)); }
 
+// +1 điểm cho khách trong demo, dùng chung cho xác nhận tay và tự động xác nhận
+function demoCongDiem(db, p, today) {
+  const u = db.users.find((x) => x.sdt === p.sdt);
+  let diemMoi = 1;
+  if (u) {
+    u.diem_tong = (Number(u.diem_tong) || 0) + 1;
+    u.ten = p.ten;
+    if (p.ngay_sinh) u.ngay_sinh = p.ngay_sinh;
+    diemMoi = u.diem_tong;
+  } else {
+    db.users.push({
+      sdt: p.sdt, ten: p.ten, diem_tong: 1, ngay_dang_ky: today,
+      ngay_sinh: p.ngay_sinh || '', ma_kh: demoMaDuyNhat(db, 'TV'),
+    });
+  }
+  db.tx.push({
+    sdt: p.sdt, ten: p.ten, diem: 1, ngay: today, gio: demoGio(),
+    token: p.token, pending_id: p.id,
+  });
+  return diemMoi;
+}
+
 function demoHomNay() {
   const d = new Date(), p = (n) => String(n).padStart(2, '0');
   return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
@@ -166,10 +229,13 @@ async function goiAPIDemo(action, data = {}) {
     case 'taoPending': {
       const token = String(data.token || '').trim();
       const sdt = String(data.sdt || '').replace(/\D/g, '');
-      const ten = String(data.ten || '').trim();
+      const ten = String(data.ten || '').trim().replace(/\s+/g, ' ').slice(0, 40);
+      const ngaySinh = String(data.ngay_sinh || '').trim();
       if (!token) return { ok: false, msg: 'Thiếu mã QR. Hãy quét lại mã tại quầy.' };
       if (!hopLeSDT(sdt)) return { ok: false, msg: 'Số điện thoại phải đủ 10 số và bắt đầu bằng 0.' };
       if (!ten) return { ok: false, msg: 'Vui lòng nhập tên của bạn.' };
+      if (ten.split(' ').length < 2) return { ok: false, msg: 'Vui lòng nhập đầy đủ họ và tên (ít nhất 2 chữ).' };
+      if (!hopLeNgaySinh(ngaySinh)) return { ok: false, msg: 'Ngày sinh không hợp lệ. Nhập đủ ngày / tháng / năm sinh.' };
 
       const qr = db.qr.find((r) => r.token === token && r.date === today && r.active === 'active');
       if (!qr) return { ok: false, msg: 'Mã QR hết hạn. Hôm nay quét mã mới ở quầy nhé.' };
@@ -198,7 +264,16 @@ async function goiAPIDemo(action, data = {}) {
       }
 
       const id = 'p' + Date.now();
-      db.pending.push({ id, sdt, ten, token, ngay: today, gio: demoGio(), trang_thai: 'cho_xac_nhan' });
+      const p = { id, sdt, ten, token, ngay: today, gio: demoGio(), trang_thai: 'cho_xac_nhan', ngay_sinh: ngaySinh };
+      db.pending.push(p);
+
+      // Công tắc tự động xác nhận trong demo
+      if (String(db.config.tu_dong_xac_nhan || '') === '1') {
+        p.trang_thai = 'da_xac_nhan';
+        const diemMoi = demoCongDiem(db, p, today);
+        demoSave(db);
+        return { ok: true, ma: 'OK', tu_dong: true, id, diem_tong: diemMoi, msg: 'Đã tích điểm thành công! Bạn đang có ' + diemMoi + ' điểm.' };
+      }
       demoSave(db);
       return { ok: true, id, msg: 'Đã gửi yêu cầu, chờ chủ tiệm xác nhận' };
     }
@@ -209,16 +284,7 @@ async function goiAPIDemo(action, data = {}) {
       if (!p) return { ok: false, msg: 'Không tìm thấy yêu cầu này.' };
       if (p.trang_thai !== 'cho_xac_nhan') return { ok: false, msg: 'Yêu cầu này đã được xử lý rồi.' };
       p.trang_thai = 'da_xac_nhan';
-
-      const u = db.users.find((x) => x.sdt === p.sdt);
-      let diemMoi = 1;
-      if (u) { u.diem_tong = Number(u.diem_tong) + 1; u.ten = p.ten; diemMoi = u.diem_tong; }
-      else db.users.push({ sdt: p.sdt, ten: p.ten, diem_tong: 1, ngay_dang_ky: today });
-
-      db.tx.push({
-        sdt: p.sdt, ten: p.ten, diem: 1, ngay: today, gio: demoGio(),
-        token: p.token, pending_id: p.id,
-      });
+      const diemMoi = demoCongDiem(db, p, today);
       demoSave(db);
       return { ok: true, msg: 'Đã xác nhận và cộng điểm (' + diemMoi + ' điểm)' };
     }
@@ -237,18 +303,63 @@ async function goiAPIDemo(action, data = {}) {
       if (data.adminToken !== DEMO_ADMIN) return saiAdmin();
       const ds = db.pending
         .filter((p) => p.trang_thai === 'cho_xac_nhan')
-        .map((p) => ({ id: p.id, sdt: p.sdt, ten: p.ten, ngay: p.ngay, gio: p.gio }))
+        .map((p) => ({ id: p.id, sdt: p.sdt, ten: p.ten, ngay_sinh: p.ngay_sinh || '', ngay: p.ngay, gio: p.gio }))
         .reverse();
       return { ok: true, data: ds };
     }
 
     case 'getUsers': {
       if (data.adminToken !== DEMO_ADMIN) return saiAdmin();
-      // mảng [sdt, ten, diem_tong, ngay_dang_ky] — đúng tài liệu
+      // mảng [sdt, ten, diem_tong, ngay_dang_ky, ngay_sinh, ma_kh] — đúng tài liệu
       const ds = db.users
-        .map((u) => [u.sdt, u.ten, Number(u.diem_tong) || 0, u.ngay_dang_ky])
+        .map((u) => [u.sdt, u.ten, Number(u.diem_tong) || 0, u.ngay_dang_ky, u.ngay_sinh || '', u.ma_kh || ''])
         .sort((a, b) => b[2] - a[2]);
       return { ok: true, data: ds };
+    }
+
+    case 'getTuDong': {
+      if (data.adminToken !== DEMO_ADMIN) return saiAdmin();
+      return { ok: true, bat: String(db.config.tu_dong_xac_nhan || '') === '1' };
+    }
+
+    case 'luuTuDong': {
+      if (data.adminToken !== DEMO_ADMIN) return saiAdmin();
+      const bat = data.bat ? '1' : '0';
+      db.config.tu_dong_xac_nhan = bat;
+      demoSave(db);
+      return {
+        ok: true,
+        bat: bat === '1',
+        msg: bat === '1'
+          ? 'Đã bật tự động xác nhận — khách gửi thông tin là được cộng điểm ngay.'
+          : 'Đã tắt tự động xác nhận — yêu cầu sẽ chờ chủ tiệm duyệt.',
+      };
+    }
+
+    case 'getTopThang': {
+      const thang = today.slice(0, 7);
+      const map = {};
+      let tongThang = 0;
+      db.tx.forEach((t) => {
+        if (String(t.ngay || '').slice(0, 7) !== thang) return;
+        tongThang++;
+        if (!map[t.sdt]) map[t.sdt] = { ten: '', luot: 0 };
+        map[t.sdt].luot += Number(t.diem) || 1;
+        map[t.sdt].ten = String(t.ten || '');
+      });
+      const ds = Object.keys(map)
+        .map((sdt) => {
+          const x = map[sdt];
+          return {
+            ten: x.ten || 'Khách',
+            sdt_an: String(sdt).replace(/\D/g, '').slice(0, 2) + 'xxxxxxxx',
+            luot: x.luot,
+          };
+        })
+        .sort((a, b) => b.luot - a.luot || a.ten.localeCompare(b.ten, 'vi'))
+        .slice(0, 10)
+        .map((x, i) => ({ hang: i + 1, ten: x.ten, sdt_an: x.sdt_an, luot: x.luot }));
+      return { ok: true, thang, tong_luot: tongThang, ds };
     }
 
     case 'getQRHomNay': {
@@ -265,9 +376,15 @@ async function goiAPIDemo(action, data = {}) {
       return { ok: true, data: ds };
     }
 
-    // Khách tự tra lịch sử cắt — không cần mật khẩu admin
+    // Khách tự tra lịch sử cắt — không cần mật khẩu admin; nhận sdt hoặc mã thành viên
     case 'getLichSu': {
-      const sdt = String(data.sdt || '').replace(/\D/g, '');
+      let sdt = String(data.sdt || '').replace(/\D/g, '');
+      const ma = String(data.ma || '').trim().toUpperCase();
+      if (!sdt && ma) {
+        const uTheoMa = db.users.find((x) => String(x.ma_kh || '').toUpperCase() === ma);
+        if (!uTheoMa) return { ok: false, msg: 'Mã thành viên không đúng hoặc chưa được cấp.' };
+        sdt = uTheoMa.sdt;
+      }
       if (!hopLeSDT(sdt)) return { ok: false, msg: 'Số điện thoại phải đủ 10 số và bắt đầu bằng 0.' };
 
       const u = db.users.find((x) => x.sdt === sdt);
@@ -275,15 +392,28 @@ async function goiAPIDemo(action, data = {}) {
       if (!u && !tx.length) return { ok: false, msg: 'Số này chưa có lần cắt nào trong hệ thống.' };
 
       const lichSu = tx.map((t) => ({ ngay: t.ngay, gio: t.gio })).reverse();
+      const vouchers = db.vouchers
+        .filter((v) => v.sdt === sdt)
+        .map((v) => ({
+          ma: v.ma,
+          noi_dung: v.noi_dung,
+          ngay_het_han: v.ngay_het_han || '',
+          trang_thai: demoTrangThaiVoucher(v.trang_thai, v.ngay_het_han),
+          ngay_tao: v.ngay_tao || '',
+          ngay_dung: v.ngay_dung || '',
+        }))
+        .reverse();
       return {
         ok: true,
         data: {
           sdt: sdt,
           ten: u ? u.ten : (tx.length ? tx[tx.length - 1].ten : ''),
+          ma_kh: u ? (u.ma_kh || '') : '',
           diem_tong: u ? Number(u.diem_tong) || 0 : tx.length,
           so_lan: tx.length,
           lan_cuoi: lichSu.length ? lichSu[0] : null,
           lich_su: lichSu,
+          vouchers: vouchers,
         },
       };
     }
@@ -425,6 +555,117 @@ async function goiAPIDemo(action, data = {}) {
         : { ok: true, msg: 'Đã từ chối ưu đãi.' };
     }
 
+    /* ---------- voucher giảm giá ---------- */
+
+    case 'getVouchers': {
+      if (data.adminToken !== DEMO_ADMIN) return saiAdmin();
+      const loc = String(data.loc || '').trim();
+      const ds = db.vouchers
+        .map((v) => ({
+          ma: v.ma,
+          sdt: v.sdt,
+          ten: v.ten || '',
+          noi_dung: v.noi_dung || '',
+          ngay_het_han: v.ngay_het_han || '',
+          trang_thai: demoTrangThaiVoucher(v.trang_thai, v.ngay_het_han),
+          ngay_tao: v.ngay_tao || '',
+          gio_tao: v.gio_tao || '',
+          ngay_dung: v.ngay_dung || '',
+        }))
+        .filter((v) => !loc || v.trang_thai === loc)
+        .reverse();
+      return { ok: true, data: ds };
+    }
+
+    case 'taoVoucher': {
+      if (data.adminToken !== DEMO_ADMIN) return saiAdmin();
+      const sdt = String(data.sdt || '').replace(/\D/g, '');
+      const noiDung = String(data.noi_dung || '').trim().replace(/\s+/g, ' ').slice(0, 120);
+      const hetHan = String(data.ngay_het_han || '').trim();
+      if (!hopLeSDT(sdt)) return { ok: false, msg: 'Số điện thoại khách phải đủ 10 số, bắt đầu bằng 0.' };
+      if (!noiDung) return { ok: false, msg: 'Nhập nội dung voucher, ví dụ "Giảm 20% dịch vụ".' };
+      if (hetHan && !/^\d{4}-\d{2}-\d{2}$/.test(hetHan)) return { ok: false, msg: 'Ngày hết hạn phải dạng dd/mm/yyyy.' };
+      if (hetHan && hetHan < today) return { ok: false, msg: 'Ngày hết hạn đã qua, chọn ngày từ hôm nay trở đi.' };
+      const u = db.users.find((x) => x.sdt === sdt);
+      if (!u) return { ok: false, msg: 'Số này chưa có trong danh sách khách. Khách cần cắt tóc ít nhất một lần.' };
+      const ma = demoMaDuyNhat(db, 'VC');
+      db.vouchers.push({
+        ma, sdt, ten: u.ten || 'Khách', noi_dung: noiDung, ngay_het_han: hetHan,
+        trang_thai: 'chua_dung', ngay_tao: today, gio_tao: demoGio(), ngay_dung: '',
+      });
+      demoSave(db);
+      return { ok: true, ma, msg: 'Đã tặng voucher ' + ma + ' cho ' + (u.ten || 'khách') + '.' };
+    }
+
+    case 'dungVoucher': {
+      if (data.adminToken !== DEMO_ADMIN) return saiAdmin();
+      const ma = String(data.ma || '').trim().toUpperCase();
+      if (!ma) return { ok: false, msg: 'Thiếu mã voucher.' };
+      const v = db.vouchers.find((x) => String(x.ma || '').toUpperCase() === ma);
+      if (!v) return { ok: false, msg: 'Không tìm thấy voucher ' + ma + '.' };
+      const tt = demoTrangThaiVoucher(v.trang_thai, v.ngay_het_han);
+      if (tt === 'da_dung') return { ok: false, msg: 'Voucher này đã dùng rồi.' };
+      if (tt === 'huy') return { ok: false, msg: 'Voucher này đã bị huỷ.' };
+      if (tt === 'het_han') return { ok: false, msg: 'Voucher này đã hết hạn.' };
+      v.trang_thai = 'da_dung';
+      v.ngay_dung = today;
+      demoSave(db);
+      return { ok: true, msg: 'Đã dùng voucher ' + ma + ' · ' + v.noi_dung };
+    }
+
+    case 'huyVoucher': {
+      if (data.adminToken !== DEMO_ADMIN) return saiAdmin();
+      const ma = String(data.ma || '').trim().toUpperCase();
+      if (!ma) return { ok: false, msg: 'Thiếu mã voucher.' };
+      const v = db.vouchers.find((x) => String(x.ma || '').toUpperCase() === ma);
+      if (!v) return { ok: false, msg: 'Không tìm thấy voucher ' + ma + '.' };
+      const tt = demoTrangThaiVoucher(v.trang_thai, v.ngay_het_han);
+      if (tt === 'da_dung') return { ok: false, msg: 'Voucher đã dùng thì không huỷ được.' };
+      if (tt === 'huy') return { ok: false, msg: 'Voucher này đã huỷ rồi.' };
+      v.trang_thai = 'huy';
+      demoSave(db);
+      return { ok: true, msg: 'Đã huỷ voucher ' + ma + '.' };
+    }
+
+    /* ---------- sao lưu Google Sheets ---------- */
+
+    case 'getSaoLuu': {
+      if (data.adminToken !== DEMO_ADMIN) return saiAdmin();
+      return {
+        ok: true,
+        data: {
+          lan_cuoi: db.backup.lan_cuoi || '',
+          ten_file: db.backup.ten_file || '',
+          co_trigger: db.backup.co_trigger !== false,
+          giu_ngay: 30,
+          so_ban: (db.backup.ds || []).length,
+          danh_sach: (db.backup.ds || []).slice(0, 10),
+        },
+      };
+    }
+
+    case 'saoLuuNgay': {
+      if (data.adminToken !== DEMO_ADMIN) return saiAdmin();
+      const d = new Date(), p = (n) => String(n).padStart(2, '0');
+      const ten = 'SAO_LUU_TichDiem_' + today + '_' + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds());
+      db.backup.lan_cuoi = d.toISOString();
+      db.backup.ten_file = ten;
+      db.backup.ds = [{ ten, ngay: today, gio: demoGio(), size: 24576 }, ...(db.backup.ds || [])].slice(0, 10);
+      demoSave(db);
+      return {
+        ok: true,
+        msg: 'Đã sao lưu: ' + ten,
+        data: {
+          lan_cuoi: db.backup.lan_cuoi,
+          ten_file: ten,
+          co_trigger: db.backup.co_trigger !== false,
+          giu_ngay: 30,
+          so_ban: db.backup.ds.length,
+          danh_sach: db.backup.ds,
+        },
+      };
+    }
+
     default:
       return { ok: false, msg: 'Action không hợp lệ: ' + action };
   }
@@ -437,6 +678,18 @@ async function goiAPIDemo(action, data = {}) {
 // SĐT Việt Nam: đúng 10 số, bắt đầu bằng 0
 function hopLeSDT(sdt) {
   return /^0\d{9}$/.test(String(sdt || '').trim());
+}
+
+// Ngày sinh 'yyyy-MM-dd': năm 1900..hôm nay, ngày có thật trên lịch
+function hopLeNgaySinh(v) {
+  const s = String(v || '').trim();
+  const m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return false;
+  const y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]);
+  if (y < 1900) return false;
+  const dt = new Date(y, mo - 1, d);
+  if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== d) return false;
+  return s <= homNay();
 }
 
 // 0912345678 -> 0912 345 678

@@ -1,4 +1,20 @@
-User-agent: *
+# Chặn công cụ tìm kiếm index trang; để bot xem trước link
+# (Zalo, Facebook, Messenger, Telegram...) đọc được thẻ og:image khi dán link.
+User-agent: Googlebot
 Disallow: /
 
-# Trang quản trị và dữ liệu khách không cần công cụ tìm kiếm đánh dấu.
+User-agent: Googlebot-Image
+Disallow: /
+
+User-agent: Bingbot
+Disallow: /
+
+User-agent: DuckDuckBot
+Disallow: /
+
+User-agent: Coccocbot
+User-agent: Coccoc
+Disallow: /
+
+User-agent: *
+Allow: /

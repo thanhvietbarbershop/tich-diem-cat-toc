@@ -4,7 +4,29 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#100e0c">
-<title>Lịch sử cắt tóc — Tiệm cắt tóc Thành Việt</title>
+<title>Thành Việt Barbershop - Lịch sử cắt tóc</title>
+<meta name="description" content="Xem tổng điểm, lịch sử cắt tóc và các lần quay lại Thành Việt Barbershop.">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/svg+xml" href="logo.svg">
+<link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Thành Việt">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<!-- Open Graph: ảnh + tiêu đề khi dán link vào Zalo / Facebook / Messenger -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Thành Việt Barbershop">
+<meta property="og:title" content="Thành Việt Barbershop - Lịch sử cắt tóc">
+<meta property="og:description" content="Xem tổng điểm, lịch sử cắt tóc và các lần quay lại Thành Việt Barbershop.">
+<meta property="og:image" content="https://barbershopthanhviet.vercel.app/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="TV Barber Shop — Thành Việt Barbershop">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Thành Việt Barbershop - Lịch sử cắt tóc">
+<meta name="twitter:description" content="Xem tổng điểm, lịch sử cắt tóc và các lần quay lại Thành Việt Barbershop.">
+<meta name="twitter:image" content="https://barbershopthanhviet.vercel.app/og-image.png">
 <style>
   :root{
     --bg:#100e0c; --bg2:#181410; --card:#1c1815; --card2:#251f19;
@@ -358,6 +380,27 @@
   .uu-msg.ok{color:var(--ok)}
   .uu-ghi-chu{font-size:11.5px;color:var(--muted);margin:10px 0 0;line-height:1.5;letter-spacing:.01em}
 
+  /* ---------- thẻ thành viên + voucher ---------- */
+  .tv-box{display:flex;align-items:center;gap:14px;margin-top:12px;background:#161310;border:1px solid var(--line2);border-radius:14px;padding:12px}
+  .tv-qr{flex:0 0 auto;width:128px;height:128px;border-radius:12px;background:#fff;padding:7px;display:grid;place-items:center}
+  .tv-qr img,.tv-qr canvas{width:114px!important;height:114px!important;display:block}
+  .tv-info{flex:1;min-width:0}
+  .tv-label{display:block;font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+  .tv-code{display:block;font-size:20px;font-weight:900;color:var(--gold);letter-spacing:.06em;margin:3px 0 6px;font-variant-numeric:tabular-nums;word-break:break-all}
+  .tv-note{font-size:11.5px;color:var(--muted);margin:0;line-height:1.5}
+  .tv-link{font-size:11.5px;color:var(--muted);margin:10px 0 0;text-align:center}
+  .tv-link a{color:var(--gold);text-decoration:none;font-weight:700;border-bottom:1px dotted rgba(226,180,85,.4)}
+  .vs{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+  .voucher{background:#161310;border:1px solid var(--line2);border-radius:14px;padding:12px 13px}
+  .voucher.chua_dung{border-color:rgba(226,180,85,.5);background:linear-gradient(140deg,#241d15,#161310)}
+  .voucher.da_dung,.voucher.huy,.voucher.het_han{opacity:.66}
+  .vc-top{display:flex;align-items:center;gap:9px}
+  .vc-ten{flex:1;min-width:0;font-size:14px;font-weight:700;color:#eee4d6;line-height:1.35}
+  .vc-chip{flex:0 0 auto;font-size:10.5px;font-weight:900;letter-spacing:.05em;text-transform:uppercase;padding:3px 8px;border-radius:99px;border:1px solid var(--line2);color:var(--muted)}
+  .vc-chip.chua_dung{background:var(--gold);border-color:var(--gold);color:#2a1e06}
+  .vc-ma{font-size:12px;font-weight:800;color:var(--gold);letter-spacing:.06em;margin:8px 0 0;font-variant-numeric:tabular-nums}
+  .vc-meta{font-size:11.5px;color:var(--muted);margin:4px 0 0}
+
   .foot{text-align:center;color:#6d6154;font-size:11.5px;margin-top:20px;line-height:1.7}
   .foot a{color:var(--gold);text-decoration:none;font-weight:700;border-bottom:1px dotted rgba(226,180,85,.4)}
   .hidden{display:none!important}
@@ -461,6 +504,25 @@
       </div>
     </div>
 
+    <!-- thẻ thành viên: mã + QR riêng của khách -->
+    <div class="card" id="card-thanh-vien">
+      <h2>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="4.5" width="18" height="15" rx="2.5"/>
+          <path d="M3 9.5h18M7 14h4M7 16.5h7"/>
+        </svg>
+        Thẻ thành viên
+      </h2>
+      <div class="tv-box">
+        <div class="tv-qr" id="tv-qr"></div>
+        <div class="tv-info">
+          <span class="tv-label">Mã thành viên</span>
+          <b class="tv-code" id="tv-ma">—</b>
+          <p class="tv-note">Đưa mã này cho chủ tiệm để tích điểm hoặc mở lại trang này nhanh.</p>
+        </div>
+      </div>
+    </div>
+
     <!-- ưu đãi theo mốc điểm -->
     <div class="card hidden" id="card-uu-dai">
       <h2>
@@ -476,6 +538,20 @@
       <p class="empty hidden" id="uu-empty">Hiện chưa có ưu đãi nào.</p>
       <p class="uu-ghi-chu hidden" id="uu-ghi-chu"></p>
       <p class="uu-msg" id="uu-msg"></p>
+    </div>
+
+    <!-- voucher giảm giá chủ tiệm tặng -->
+    <div class="card hidden" id="card-voucher">
+      <h2>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 9.5V7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2.5a2.5 2.5 0 0 0 0 5V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2.5a2.5 2.5 0 0 0 0-5z"/>
+          <path d="M9.5 9.5 14 15M10.2 14.6h.01M13.8 9.9h.01"/>
+        </svg>
+        Voucher của tôi
+      </h2>
+      <p class="sub" style="margin-bottom:0">Đưa mã voucher cho chủ tiệm khi thanh toán để được giảm giá.</p>
+      <div class="vs" id="vs-list"></div>
+      <p class="empty hidden" id="vs-empty">Chưa có voucher nào. Chăm chỉ ghé tiệm để được tặng nhé!</p>
     </div>
 
     <!-- lần cắt gần nhất, ngày + giờ thật to -->
@@ -569,6 +645,7 @@
   </div>
 </div>
 
+<script src="qrcode.min.js"></script>
 <script src="api.js"></script>
 <script>
 /* =========================================================
@@ -594,12 +671,17 @@ let thangXem = null;    // {y, m}  (m: 0-11)
 (function khoiDong() {
   const thamSo = new URLSearchParams(location.search);
   const sdtUrl = (thamSo.get('sdt') || '').replace(/\D/g, '');
+  const maUrl = (thamSo.get('ma') || '').trim().toUpperCase();
   const sdtLuu = (localStorage.getItem(KEY_SDT) || '').replace(/\D/g, '');
-  const sdt = sdtUrl || sdtLuu;
 
-  if (sdt) {
-    $('sdt').value = sdt;
-    tra(sdt);       // mở là thấy lịch luôn
+  if (maUrl) {
+    tra({ ma: maUrl });       // quét QR thành viên -> mở là thấy lịch luôn
+  } else if (sdtUrl) {
+    $('sdt').value = sdtUrl;
+    tra({ sdt: sdtUrl });
+  } else if (sdtLuu) {
+    $('sdt').value = sdtLuu;
+    tra({ sdt: sdtLuu });     // lần sau mở không phải gõ lại SĐT
   }
 })();
 
@@ -643,16 +725,17 @@ $('form-tra').addEventListener('submit', (ev) => {
     return;
   }
   $('sdt-err').textContent = '';
-  tra(sdt);
+  tra({ sdt: sdt });
 });
 
-async function tra(sdt) {
+// nguon = { sdt: '09...' } hoặc { ma: 'TVXXXXXX' }
+async function tra(nguon) {
   const nut = $('btn-tra');
   nut.disabled = true;
   nut.textContent = 'Đang tìm…';
 
   try {
-    const kq = await goiAPI('getLichSu', { sdt: sdt });
+    const kq = await goiAPI('getLichSu', nguon);
 
     if (!kq.ok) {
       $('sdt-err').textContent = kq.msg || 'Không tìm thấy dữ liệu.';
@@ -662,9 +745,12 @@ async function tra(sdt) {
     }
 
     duLieu = kq.data;
-    localStorage.setItem(KEY_SDT, sdt);
+    if (duLieu.sdt) {
+      localStorage.setItem(KEY_SDT, duLieu.sdt);
+      $('sdt').value = duLieu.sdt;
+    }
     veKetQua();
-    taiUuDai(sdt);
+    taiUuDai(duLieu.sdt);
   } catch (err) {
     $('sdt-err').textContent = err.message;
   } finally {
@@ -687,6 +773,8 @@ function veKetQua() {
   $('kq-cuoi').textContent = d.lan_cuoi ? ngan(d.lan_cuoi.ngay) : '—';
 
   veLanGanNhat(d.lan_cuoi);
+  veThanhVien(d);
+  veVoucher(d);
 
   // tập ngày đã cắt
   ngayCoSet = new Set((d.lich_su || []).map((x) => x.ngay));
@@ -849,6 +937,56 @@ $('uu-list').addEventListener('click', async (ev) => {
   }
 });
 
+/* ---------- thẻ thành viên: mã + QR mở lại trang này ---------- */
+function veThanhVien(d) {
+  const box = $('tv-qr');
+  const ma = String(d.ma_kh || '').trim();
+  const card = $('card-thanh-vien');
+  if (!ma) { card.classList.add('hidden'); return; }
+  card.classList.remove('hidden');
+  $('tv-ma').textContent = ma;
+
+  // QR trỏ về chính trang này kèm mã — quét là mở ra lịch sử của khách
+  const base = location.origin + location.pathname;
+  const link = base + '?ma=' + encodeURIComponent(ma);
+  box.innerHTML = '';
+  try {
+    new QRCode(box, {
+      text: link,
+      width: 228,
+      height: 228,
+      colorDark: '#141210',
+      colorLight: '#ffffff',
+      correctLevel: QRCode.CorrectLevel.M,
+    });
+  } catch (err) { box.innerHTML = ''; }
+}
+
+/* ---------- voucher chủ tiệm tặng ---------- */
+const NHAN_VOUCHER = { chua_dung: 'Chưa dùng', da_dung: 'Đã dùng', huy: 'Đã huỷ', het_han: 'Hết hạn' };
+
+function veVoucher(d) {
+  const ds = d.vouchers || [];
+  const card = $('card-voucher');
+  if (!ds.length) { card.classList.add('hidden'); return; }
+  card.classList.remove('hidden');
+  $('vs-empty').classList.add('hidden');
+  $('vs-list').innerHTML = ds.map((v) => {
+    const tt = v.trang_thai || 'chua_dung';
+    const nhan = NHAN_VOUCHER[tt] || 'Chưa dùng';
+    const han = v.ngay_het_han ? ' · Hạn ' + esc(ngayDayDu(v.ngay_het_han)) : '';
+    const dung = v.ngay_dung ? ' · Dùng ngày ' + esc(ngayDayDu(v.ngay_dung)) : '';
+    return `<div class="voucher ${esc(tt)}">
+      <div class="vc-top">
+        <span class="vc-ten">${esc(v.noi_dung || 'Voucher')}</span>
+        <span class="vc-chip ${esc(tt)}">${esc(nhan)}</span>
+      </div>
+      <p class="vc-ma">${esc(v.ma || '')}</p>
+      <p class="vc-meta">${tt === 'da_dung' ? 'Đã dùng' + (v.ngay_dung ? ' ngày ' + esc(ngayDayDu(v.ngay_dung)) : '') : (tt === 'het_han' ? 'Hết hạn' + han : (tt === 'huy' ? 'Đã huỷ' : 'Còn hiệu lực' + han))}</p>
+    </div>`;
+  }).join('');
+}
+
 /* ---------- thẻ "lần gần nhất" ---------- */
 function veLanGanNhat(lan) {
   if (!lan) {
@@ -989,6 +1127,14 @@ function gioNgan(s) {
 
 function laHomNay(s) {
   return String(s || '') === homNay();
+}
+</script>
+<script>
+// Đăng ký service worker để cài như app và mở nhanh hơn (bỏ qua nếu không hỗ trợ)
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  });
 }
 </script>
 </body>

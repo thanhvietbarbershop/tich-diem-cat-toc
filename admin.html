@@ -4,7 +4,29 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#100e0c">
-<title>Quản trị — Tích điểm cắt tóc</title>
+<title>Thành Việt Barbershop - Quản trị</title>
+<meta name="description" content="Trang quản trị Thành Việt Barbershop — tạo mã QR, duyệt điểm, quản lý khách, ưu đãi và thống kê.">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/svg+xml" href="logo.svg">
+<link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Thành Việt">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<!-- Open Graph: ảnh + tiêu đề khi dán link vào Zalo / Facebook / Messenger -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Thành Việt Barbershop">
+<meta property="og:title" content="Thành Việt Barbershop - Quản trị">
+<meta property="og:description" content="Trang quản trị Thành Việt Barbershop — tạo mã QR, duyệt điểm, quản lý khách, ưu đãi và thống kê.">
+<meta property="og:image" content="https://barbershopthanhviet.vercel.app/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="TV Barber Shop — Thành Việt Barbershop">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Thành Việt Barbershop - Quản trị">
+<meta name="twitter:description" content="Trang quản trị Thành Việt Barbershop — tạo mã QR, duyệt điểm, quản lý khách, ưu đãi và thống kê.">
+<meta name="twitter:image" content="https://barbershopthanhviet.vercel.app/og-image.png">
 <style>
   :root{
     --bg:#100e0c; --bg2:#181410; --card:#1c1815; --card2:#251f19;
@@ -114,7 +136,7 @@
   /* Máy hẹp: bỏ icon, chữ to hơn một chút — 4 tab vẫn đủ chỗ, không cắt chữ */
   @media (max-width:430px){
     .tabs{gap:3px;padding:6px}
-    .tabs .tab{font-size:12px;padding:11px 2px;gap:4px;letter-spacing:0}
+    .tabs .tab{font-size:11px;padding:10px 2px;gap:4px;letter-spacing:0}
     .tabs .tab svg{display:none}
     .tabs .tab .tnum{font-size:10px;padding:2px 4px}
   }
@@ -268,18 +290,185 @@
   .tbl{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:12px}
   .tbl th{
     text-align:left;color:var(--muted);font-size:10.5px;font-weight:800;
-    text-transform:uppercase;letter-spacing:.09em;padding:0 8px 8px;
-    border-bottom:1px solid var(--line2);
+    text-transform:uppercase;letter-spacing:.09em;padding:0 8px 9px;
+    border-bottom:1px solid var(--line2);line-height:1.25;white-space:nowrap;
+    vertical-align:middle;
+    position:sticky;top:0;z-index:1;background:#1d1914;
   }
-  .tbl td{padding:10px 8px;border-bottom:1px solid rgba(58,49,40,.7)}
+  .tbl th.num,.tbl th.right{text-align:right}
+  .tbl td{padding:9px 8px;border-bottom:1px solid rgba(58,49,40,.7);vertical-align:middle;line-height:1.35}
   .tbl tr:last-child td{border-bottom:0}
-  .tbl td.num{text-align:right;font-weight:900;color:var(--gold);white-space:nowrap}
+  .tbl td.num{text-align:right;font-weight:900;color:var(--gold);white-space:nowrap;font-variant-numeric:tabular-nums}
   .tbl td.right{
     text-align:right;white-space:nowrap;color:var(--gold);font-weight:700;
     font-variant-numeric:tabular-nums;
   }
-  .tbl .ten{font-weight:700}
+  .tbl .ten{font-weight:700;line-height:1.3}
+  .tbl td.sdt{white-space:nowrap;font-variant-numeric:tabular-nums;font-size:12.5px;color:#d6cabb}
+  .tbl th.stt-h,.tbl td.stt{width:44px;padding-left:8px;padding-right:2px}
+  .tbl td.stt{color:var(--muted);font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .stt .sq{
+    display:inline-grid;place-items:center;vertical-align:middle;
+    min-width:24px;height:24px;padding:0 5px;
+    border-radius:8px;background:#221c16;border:1px solid var(--line2);
+    font-size:11.5px;font-weight:900;color:#c6b9a6;line-height:1;
+  }
+  .hang1 .sq{background:linear-gradient(180deg,#f2c86c,#cda044);color:#2a1e06;border-color:rgba(226,180,85,.55)}
+  .hang2 .sq{background:linear-gradient(180deg,#e4e7ea,#a9b0b8);color:#1c1f23;border-color:#c9ced4}
+  .hang3 .sq{background:linear-gradient(180deg,#e0a878,#b97542);color:#2a1606;border-color:#cf9462}
+  .sub-td{color:var(--muted);font-size:11.5px;font-variant-numeric:tabular-nums;margin-top:1px;white-space:nowrap}
+  .uu-dat{
+    color:var(--gold);opacity:.9;font-size:11px;font-weight:700;line-height:1.35;
+    margin-top:2px;white-space:normal;overflow-wrap:anywhere;max-width:250px;
+  }
+  .tbl tr[data-sdt]{cursor:pointer;transition:background .12s}
+  .tbl tr[data-sdt]:hover{background:rgba(226,180,85,.05)}
+  .tbl tr[data-sdt]:active{background:rgba(226,180,85,.1)}
   .scroll{max-height:340px;overflow:auto;-webkit-overflow-scrolling:touch}
+
+  /* ---------- công tắc tự động xác nhận ---------- */
+  .auto-row{
+    display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+    background:#161310;border:1px solid var(--line2);border-radius:13px;
+    padding:11px 13px;margin:12px 0 4px;
+  }
+  .auto-row .switch-row{margin:0;flex:1;min-width:180px;font-size:13.5px}
+  .auto-row .hint{flex-basis:100%;margin:0}
+
+  /* ---------- thống kê tháng + chăm sóc khách ---------- */
+  .tk-top{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+  .tk-top li{
+    display:flex;align-items:center;gap:10px;padding:8px 11px;border-radius:11px;
+    background:#161310;border:1px solid var(--line2);font-size:13px;
+  }
+  .tk-top .rk{
+    width:24px;height:24px;flex:0 0 auto;border-radius:8px;display:grid;place-items:center;
+    font-weight:900;font-size:11.5px;color:#c6b9a6;background:#221c16;border:1px solid var(--line2);
+    font-variant-numeric:tabular-nums;
+  }
+  .tk-top li.h1 .rk{background:linear-gradient(180deg,#f2c86c,#cda044);color:#2a1e06}
+  .tk-top li.h2 .rk{background:linear-gradient(180deg,#e4e7ea,#a9b0b8);color:#1c1f23}
+  .tk-top li.h3 .rk{background:linear-gradient(180deg,#e0a878,#b97542);color:#2a1606}
+  .tk-top .tn{flex:1;min-width:0;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tk-top .tl{color:var(--gold);font-weight:900;font-size:12.5px;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .care-today{color:var(--muted);font-size:12.5px;margin:2px 0 10px;font-variant-numeric:tabular-nums}
+
+  /* ---------- thành viên / voucher / sao lưu ---------- */
+  .tv-reader{width:100%;max-width:340px;margin:0 auto;border-radius:14px;overflow:hidden;background:#000}
+  .tv-khach{background:#161310;border:1px solid var(--line2);border-radius:13px;padding:10px 13px;margin:12px 0 4px}
+  .tv-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid rgba(58,49,40,.6);font-size:13px}
+  .tv-row:last-child{border-bottom:0}
+  .tv-row span{color:var(--muted);font-size:11.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase}
+  .tv-row b{color:var(--ink);font-weight:800;text-align:right;font-variant-numeric:tabular-nums}
+  .tv-block{margin-top:14px;padding-top:12px;border-top:1px dashed var(--line2)}
+  .tv-block h3,.tv-h3{font-size:12px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:#cfc3b1;margin:14px 0 8px}
+  .tv-block h3{margin-top:0}
+  .vc-tt{font-size:10.5px;font-weight:900;letter-spacing:.05em;text-transform:uppercase;padding:3px 8px;border-radius:99px;border:1px solid var(--line2);color:var(--muted);white-space:nowrap}
+  .vc-tt.chua_dung{background:var(--gold);border-color:var(--gold);color:#2a1e06}
+  .vc-tt.da_dung{color:#4bbf7a;border-color:rgba(75,191,122,.5)}
+  .vc-tt.huy,.vc-tt.het_han{color:#e2605a;border-color:rgba(226,96,90,.45)}
+  .vc-act{display:flex;gap:6px;justify-content:flex-end}
+  .vc-act .btn-mini{padding:5px 8px;font-size:11px}
+  .vc-ma{font-weight:800;color:var(--gold);letter-spacing:.04em;white-space:nowrap}
+  .care-sub{display:flex;align-items:center;gap:8px;margin:14px 0 8px}
+  .care-sub h3{font-size:12px;margin:0;font-weight:800;color:#cfc3b1;flex:1;letter-spacing:.04em;text-transform:uppercase}
+  .care-list{display:flex;flex-direction:column;gap:7px;max-height:280px;overflow:auto;-webkit-overflow-scrolling:touch}
+  .care-item{
+    display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:11px;
+    background:#161310;border:1px solid var(--line2);
+  }
+  .care-item .ci-main{flex:1;min-width:0}
+  .care-item .ci-name{font-weight:700;font-size:13.5px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .care-item .ci-sub{color:var(--muted);font-size:11.5px;margin:1px 0 0;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .care-item .ci-tag{
+    flex:0 0 auto;font-size:11.5px;font-weight:800;color:var(--gold);white-space:nowrap;
+    font-variant-numeric:tabular-nums;
+  }
+  .care-item .ci-tag.today{color:#2a1e06;background:linear-gradient(180deg,#f2c86c,var(--gold));padding:3px 8px;border-radius:99px}
+  .care-empty{color:var(--muted);font-size:12.5px;padding:8px 2px;margin:0}
+
+  /* ---------- modal chi tiết khách ---------- */
+  .modal{
+    position:fixed;inset:0;z-index:150;background:rgba(8,6,4,.72);
+    backdrop-filter:blur(4px);display:flex;align-items:flex-end;justify-content:center;
+    padding:14px;
+  }
+  .modal.hidden{display:none!important}
+  .modal-box{
+    width:100%;max-width:580px;max-height:88vh;overflow:auto;
+    background:linear-gradient(180deg,#221c16,#191511);
+    border:1px solid var(--line2);border-radius:18px;padding:16px;
+    box-shadow:0 24px 60px rgba(0,0,0,.6);
+  }
+  @media (min-width:580px){.modal{align-items:center}}
+  .sheet-head{display:flex;align-items:flex-start;gap:10px;margin-bottom:12px}
+  .sheet-head .who{flex:1;min-width:0}
+  .sheet-head h3{margin:0;font-size:16.5px;font-weight:900;line-height:1.3;overflow-wrap:anywhere}
+  .sheet-head .sdt{color:var(--muted);font-size:12.5px;margin:2px 0 0;font-variant-numeric:tabular-nums}
+  .khm-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .khm-grid > div{background:#161310;border:1px solid var(--line2);border-radius:11px;padding:8px 10px;min-width:0}
+  .khm-grid span{display:block;color:var(--muted);font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .khm-grid b{display:block;color:var(--gold);font-size:14px;font-weight:900;margin-top:2px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .khm-uu{
+    margin:11px 0 0;padding:9px 11px;border-radius:11px;font-size:12.5px;font-weight:700;
+    background:rgba(226,180,85,.1);border:1px solid rgba(226,180,85,.35);color:var(--gold);line-height:1.45;
+  }
+  .khm-h4{font-size:11px;font-weight:800;color:#cfc3b1;letter-spacing:.05em;text-transform:uppercase;margin:16px 0 0}
+  @media (max-width:480px){
+    .khm-grid{grid-template-columns:repeat(2,1fr)}
+  }
+
+  /* ---------- thống kê khách + tìm kiếm / lọc / phân trang ---------- */
+  .kh-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:4px 0 12px}
+  .kh-stat{background:#161310;border:1px solid var(--line2);border-radius:12px;padding:9px 11px;min-width:0}
+  .kh-stat .v{font-size:18px;font-weight:900;color:var(--gold);line-height:1.15;font-variant-numeric:tabular-nums;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .kh-stat .k{font-size:10px;color:var(--muted);font-weight:800;letter-spacing:.03em;text-transform:uppercase;
+    margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .toolbar{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}
+  .search-wrap{position:relative;flex:1;min-width:170px}
+  .search-wrap > svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);width:15px;height:15px;
+    color:var(--muted);pointer-events:none}
+  .search-wrap input{padding:10px 34px 10px 34px;font-size:14px;border-radius:11px}
+  .search-clear{
+    position:absolute;right:5px;top:50%;transform:translateY(-50%);width:28px;height:28px;
+    border:0;border-radius:8px;background:transparent;color:var(--muted);font-size:18px;
+    line-height:1;cursor:pointer;display:none;
+  }
+  .search-clear:active{background:var(--card2)}
+  .search-wrap.co-chu .search-clear{display:block}
+  select.sel{
+    font-family:inherit;font-size:13px;font-weight:700;color:var(--ink);
+    background:#161310;border:1px solid var(--line2);border-radius:11px;
+    padding:10px 10px;color-scheme:dark;outline:none;max-width:100%;
+  }
+  select.sel:focus{border-color:var(--gold)}
+  .chips{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 4px}
+  .chip{
+    font-family:inherit;font-size:12px;font-weight:800;color:#c6b9a6;
+    background:#161310;border:1px solid var(--line2);border-radius:99px;
+    padding:7px 12px;cursor:pointer;transition:background .12s,color .12s,border-color .12s;
+  }
+  .chip.on{
+    color:#2a1e06;background:linear-gradient(180deg,#f2c86c,var(--gold));
+    border-color:rgba(226,180,85,.6);
+  }
+  .tbl-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:10px}
+  .tbl-foot .hint{margin:0}
+  .tbl-foot-btns{display:flex;gap:8px;flex:1;justify-content:flex-end;min-width:140px}
+  .btn-more{
+    font-family:inherit;font-size:12.5px;font-weight:800;color:var(--gold);
+    background:rgba(226,180,85,.1);border:1px solid rgba(226,180,85,.45);
+    border-radius:11px;padding:9px 14px;cursor:pointer;transition:background .12s;
+  }
+  .btn-more:active{background:rgba(226,180,85,.2)}
+  @media (max-width:480px){
+    .kh-stats{grid-template-columns:repeat(2,1fr)}
+    .tbl{font-size:13px}
+    .tbl th{font-size:10px;padding-left:5px;padding-right:5px}
+    .tbl td{padding:9px 5px}
+    .tbl th.stt-h,.tbl td.stt{padding-left:2px}
+  }
 
   /* ---------- toast ---------- */
   #toast{
@@ -383,6 +572,20 @@
           <circle cx="12" cy="8" r="3.6"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/>
         </svg>
         Khách
+      </button>
+      <button type="button" class="tab" data-pane="thanhvien">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="8.5" width="18" height="12" rx="2"/><path d="M3 13h18M12 8.5V21"/>
+          <path d="M12 8.5C12 5.5 10.4 4 8.6 4a2.6 2.6 0 0 0 0 4.5H12zM12 8.5C12 5.5 13.6 4 15.4 4a2.6 2.6 0 0 1 0 4.5H12z"/>
+        </svg>
+        Thành viên
+      </button>
+      <button type="button" class="tab" data-pane="saoluu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3v12M7.5 10.5 12 15l4.5-4.5"/>
+          <path d="M4 17v2.5A1.5 1.5 0 0 0 5.5 21h13a1.5 1.5 0 0 0 1.5-1.5V17"/>
+        </svg>
+        Sao lưu
       </button>
     </div>
 
@@ -519,6 +722,16 @@
         <button class="btn-mini" id="btn-refresh">Làm mới</button>
       </div>
       <p class="sub">Tự cập nhật mỗi 10 giây.</p>
+
+      <div class="auto-row">
+        <label class="switch-row" for="td-bat">
+          <input type="checkbox" id="td-bat">
+          <span>Tự động xác nhận khách gửi yêu cầu</span>
+        </label>
+        <span class="badge zero" id="td-badge">Tắt</span>
+        <p class="hint" id="td-hint">Tắt: yêu cầu của khách sẽ chờ chủ tiệm bấm xác nhận.</p>
+      </div>
+
       <div class="list" id="pending-list">
         <div class="empty">Chưa có yêu cầu nào.</div>
       </div>
@@ -554,14 +767,110 @@
           </svg>
           Danh sách khách &amp; tổng điểm
         </h2>
+        <span class="badge zero" id="kh-badge">0</span>
+        <button class="btn-mini" id="btn-kh-csv">Xuất CSV</button>
       </div>
-      <div class="scroll">
+
+      <div class="kh-stats">
+        <div class="kh-stat"><div class="v" id="kh-tong-khach">0</div><div class="k">Tổng khách</div></div>
+        <div class="kh-stat"><div class="v" id="kh-tong-diem">0</div><div class="k">Tổng điểm</div></div>
+        <div class="kh-stat"><div class="v" id="kh-moi-homnay">0</div><div class="k">Khách mới hôm nay</div></div>
+        <div class="kh-stat"><div class="v" id="kh-diem-homnay">0</div><div class="k">Điểm hôm nay</div></div>
+      </div>
+
+      <div class="toolbar">
+        <div class="search-wrap" id="kh-search-wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/>
+          </svg>
+          <input id="kh-search" type="text" placeholder="Tìm theo tên hoặc SĐT…"
+                 autocomplete="off" enterkeyhint="search" aria-label="Tìm khách">
+          <button type="button" class="search-clear" id="kh-clear" aria-label="Xoá tìm kiếm">×</button>
+        </div>
+        <select id="kh-sort" class="sel" aria-label="Sắp xếp danh sách khách">
+          <option value="diem-desc">Điểm cao → thấp</option>
+          <option value="diem-asc">Điểm thấp → cao</option>
+          <option value="ten-asc">Tên A → Z</option>
+          <option value="moi-nhat">Mới đăng ký</option>
+        </select>
+      </div>
+
+      <div class="chips" id="kh-chips">
+        <button type="button" class="chip on" data-loc="tat-ca">Tất cả</button>
+        <button type="button" class="chip" data-loc="moi-hom-nay">Mới hôm nay</button>
+        <button type="button" class="chip" data-loc="tu-5">Từ 5 điểm</button>
+        <button type="button" class="chip" data-loc="tu-10">Từ 10 điểm</button>
+      </div>
+
+      <div class="scroll" style="max-height:460px">
         <table class="tbl">
-          <thead><tr><th>Tên</th><th>SĐT</th><th class="num">Điểm</th></tr></thead>
+          <thead><tr>
+            <th class="stt-h">STT</th><th>Tên</th><th>SĐT</th><th class="num">Điểm</th>
+          </tr></thead>
           <tbody id="users-body">
-            <tr><td colspan="3" class="empty">Chưa có khách nào.</td></tr>
+            <tr><td colspan="4" class="empty">Chưa có khách nào.</td></tr>
           </tbody>
         </table>
+      </div>
+      <div class="tbl-foot">
+        <span class="hint" id="kh-foot-info">Chưa có khách.</span>
+        <span class="tbl-foot-btns">
+          <button type="button" class="btn-more hidden" id="btn-kh-thu">Thu gọn</button>
+          <button type="button" class="btn-more hidden" id="btn-kh-them">Xem thêm</button>
+        </span>
+      </div>
+      <p class="hint" style="margin-top:8px">Bấm vào một khách để xem lịch sử cắt riêng.</p>
+    </div>
+
+    <!-- 4b. Thống kê tháng này -->
+    <div class="card tab-pane" data-pane="khach">
+      <div class="card-head">
+        <h2>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>
+          </svg>
+          Thống kê tháng này
+        </h2>
+        <span class="badge zero" id="tk-thang">Tháng</span>
+      </div>
+      <div class="kh-stats" style="margin-top:12px">
+        <div class="kh-stat"><div class="v" id="tk-luot">0</div><div class="k">Lượt cắt</div></div>
+        <div class="kh-stat"><div class="v" id="tk-khach">0</div><div class="k">Khách có cắt</div></div>
+        <div class="kh-stat"><div class="v" id="tk-moi">0</div><div class="k">Khách mới</div></div>
+        <div class="kh-stat"><div class="v" id="tk-quaylai">0</div><div class="k">Khách quay lại</div></div>
+      </div>
+      <div class="care-sub" style="margin-top:4px">
+        <h3>Top 5 khách cắt nhiều nhất tháng</h3>
+      </div>
+      <ol class="tk-top" id="tk-top"></ol>
+    </div>
+
+    <!-- 4c. Chăm sóc khách -->
+    <div class="card tab-pane" data-pane="khach">
+      <div class="card-head">
+        <h2>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8z"/>
+          </svg>
+          Chăm sóc khách
+        </h2>
+      </div>
+      <p class="care-today" id="care-today"></p>
+
+      <div class="care-sub">
+        <h3>Sinh nhật trong 30 ngày tới</h3>
+        <span class="badge zero" id="care-sn-count">0</span>
+      </div>
+      <div class="care-list" id="care-sinhnhat">
+        <p class="care-empty">Chưa có khách nào ghi ngày sinh.</p>
+      </div>
+
+      <div class="care-sub">
+        <h3>Khách lâu chưa quay lại (trên 30 ngày)</h3>
+        <span class="badge zero" id="care-lau-count">0</span>
+      </div>
+      <div class="care-list" id="care-lau">
+        <p class="care-empty">Chưa có khách nào lâu quá 30 ngày.</p>
       </div>
     </div>
 
@@ -574,12 +883,144 @@
           </svg>
           Lịch sử cộng điểm
         </h2>
+        <span class="badge zero" id="ls-badge">0</span>
         <button class="btn-mini" id="btn-lich-su">Xem</button>
       </div>
-      <div class="scroll hidden" id="tx-wrap">
+      <div class="hidden" id="tx-wrap">
+        <div class="toolbar" style="margin-top:12px">
+          <div class="search-wrap" id="ls-search-wrap">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/>
+            </svg>
+            <input id="ls-search" type="text" placeholder="Tìm trong lịch sử: tên hoặc SĐT…"
+                   autocomplete="off" enterkeyhint="search" aria-label="Tìm lịch sử">
+            <button type="button" class="search-clear" id="ls-clear" aria-label="Xoá tìm kiếm">×</button>
+          </div>
+        </div>
+        <div class="scroll" style="max-height:420px">
+          <table class="tbl">
+            <thead><tr>
+              <th class="stt-h">STT</th><th>Khách</th><th>Ngày</th><th class="right">Giờ</th><th class="num">Điểm</th>
+            </tr></thead>
+            <tbody id="tx-body">
+              <tr><td colspan="5" class="empty">Chưa có giao dịch.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="tbl-foot">
+          <span class="hint" id="ls-foot-info"></span>
+          <button type="button" class="btn-more hidden" id="btn-ls-them">Xem thêm</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5. Thành viên: quét QR / tìm mã, tặng voucher -->
+    <div class="card tab-pane" data-pane="thanhvien">
+      <div class="card-head">
+        <h2>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4.5" width="18" height="15" rx="2.5"/>
+            <path d="M3 9.5h18M7 14h4M7 16.5h7"/>
+          </svg>
+          Thành viên &amp; voucher
+        </h2>
+        <span class="badge zero" id="tv-badge">0</span>
+      </div>
+      <p class="sub">Quét QR thẻ thành viên hoặc nhập mã / SĐT để tìm khách, rồi tặng voucher.</p>
+
+      <form id="form-tv" class="toolbar" novalidate>
+        <div class="search-wrap" style="min-width:190px">
+          <input id="tv-query" type="text" placeholder="Mã thành viên TV… hoặc SĐT"
+                 autocomplete="off" enterkeyhint="search" aria-label="Tìm thành viên">
+        </div>
+        <button class="btn-mini" type="submit" id="btn-tv-tim">Tìm khách</button>
+        <button class="btn-mini" type="button" id="btn-tv-quet">Quét QR</button>
+      </form>
+
+      <div id="tv-reader-wrap" class="hidden" style="margin-top:10px">
+        <div id="tv-reader" class="tv-reader"></div>
+        <button class="btn-mini" type="button" id="btn-tv-dong-quet" style="margin-top:8px">Tắt camera</button>
+      </div>
+      <p class="err" id="tv-err"></p>
+
+      <div id="tv-khach" class="tv-khach hidden">
+        <div class="tv-row"><span>Họ tên</span><b id="tv-ten">—</b></div>
+        <div class="tv-row"><span>Số điện thoại</span><b id="tv-sdt">—</b></div>
+        <div class="tv-row"><span>Mã thành viên</span><b id="tv-ma">—</b></div>
+        <div class="tv-row"><span>Điểm hiện có</span><b id="tv-diem">0</b></div>
+      </div>
+
+      <div class="tv-block">
+        <h3>Tặng voucher giảm giá</h3>
+        <form id="form-vc" novalidate>
+          <label for="vc-sdt">Số điện thoại khách</label>
+          <input id="vc-sdt" type="tel" inputmode="numeric" maxlength="10" placeholder="09xxxxxxxx" autocomplete="off">
+          <label for="vc-noi-dung" style="margin-top:10px">Nội dung voucher</label>
+          <input id="vc-noi-dung" type="text" maxlength="120" placeholder="Ví dụ: Giảm 20% dịch vụ">
+          <label for="vc-het-han" style="margin-top:10px">Hết hạn (không bắt buộc)</label>
+          <input id="vc-het-han" type="date">
+          <p class="err" id="vc-err"></p>
+          <button class="primary" type="submit" id="btn-vc-tang" style="margin-top:10px">Tặng voucher</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- 6. Voucher đã tặng -->
+    <div class="card tab-pane" data-pane="thanhvien">
+      <div class="card-head">
+        <h2>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 9.5V7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2.5a2.5 2.5 0 0 0 0 5V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2.5a2.5 2.5 0 0 0 0-5z"/>
+            <path d="M9.5 9.5 14 15"/>
+          </svg>
+          Voucher đã tặng
+        </h2>
+        <span class="badge zero" id="vc-badge">0</span>
+        <button class="btn-mini" type="button" id="btn-vc-tai">Làm mới</button>
+      </div>
+      <div class="scroll" style="max-height:400px">
         <table class="tbl">
-          <thead><tr><th>Tên</th><th>Ngày</th><th class="right">Giờ</th><th class="num">Điểm</th></tr></thead>
-          <tbody id="tx-body"></tbody>
+          <thead><tr>
+            <th>Mã</th><th>Khách</th><th>Nội dung</th><th>Hạn</th><th>Trạng thái</th><th></th>
+          </tr></thead>
+          <tbody id="vc-body">
+            <tr><td colspan="6" class="empty">Chưa có voucher nào.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 7. Sao lưu Google Sheets -->
+    <div class="card tab-pane" data-pane="saoluu">
+      <div class="card-head">
+        <h2>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3v12M7.5 10.5 12 15l4.5-4.5"/>
+            <path d="M4 17v2.5A1.5 1.5 0 0 0 5.5 21h13a1.5 1.5 0 0 0 1.5-1.5V17"/>
+          </svg>
+          Sao lưu Google Sheets
+        </h2>
+        <button class="btn-mini" type="button" id="btn-sao-luu-ngay">Sao lưu ngay</button>
+      </div>
+      <p class="sub">Tự sao lưu toàn bộ Google Sheets mỗi ngày (2h sáng giờ VN), giữ lại 30 ngày gần nhất.</p>
+
+      <div class="kh-stats">
+        <div class="kh-stat"><div class="v" id="sl-so-ban">0</div><div class="k">Bản sao đang giữ</div></div>
+        <div class="kh-stat"><div class="v" id="sl-tu-dong" style="font-size:14px">—</div><div class="k">Tự động hằng ngày</div></div>
+      </div>
+
+      <div class="tv-khach" style="margin-top:12px">
+        <div class="tv-row"><span>Lần sao lưu cuối</span><b id="sl-lan-cuoi">—</b></div>
+        <div class="tv-row"><span>File gần nhất</span><b id="sl-ten-file" style="word-break:break-all">—</b></div>
+      </div>
+
+      <h3 class="tv-h3">Các bản sao gần đây</h3>
+      <div class="scroll" style="max-height:300px">
+        <table class="tbl">
+          <thead><tr><th>Tên file</th><th>Ngày</th><th class="right">Giờ</th><th class="num">KB</th></tr></thead>
+          <tbody id="sl-body">
+            <tr><td colspan="4" class="empty">Chưa có bản sao nào.</td></tr>
+          </tbody>
         </table>
       </div>
     </div>
@@ -596,9 +1037,38 @@
   <p class="t2">Mở Camera điện thoại, chĩa vào mã này rồi bấm vào dòng thông báo hiện ra.</p>
 </div>
 
+<div id="kh-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="khm-ten">
+  <div class="modal-box sheet" role="document">
+    <div class="sheet-head">
+      <div class="who">
+        <h3 id="khm-ten">—</h3>
+        <p class="sdt" id="khm-sdt">—</p>
+      </div>
+      <button type="button" class="btn-mini" id="khm-dong">Đóng</button>
+    </div>
+    <div class="khm-grid">
+      <div><span>Điểm hiện có</span><b id="khm-diem">0</b></div>
+      <div><span>Ngày sinh</span><b id="khm-ngaysinh">—</b></div>
+      <div><span>Ngày đăng ký</span><b id="khm-ngaydk">—</b></div>
+      <div><span>Số lần cắt</span><b id="khm-lan">0</b></div>
+    </div>
+    <p class="khm-uu hidden" id="khm-uu"></p>
+    <h4 class="khm-h4">Lịch sử cắt tóc</h4>
+    <div class="scroll" style="max-height:300px">
+      <table class="tbl">
+        <thead><tr>
+          <th class="stt-h">STT</th><th>Ngày</th><th class="right">Giờ</th><th class="num">Điểm</th>
+        </tr></thead>
+        <tbody id="khm-tx"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
 <div id="toast"></div>
 
 <script src="qrcode.min.js"></script>
+<script src="html5-qrcode.min.js"></script>
 <script src="api.js"></script>
 <script>
 /* =========================================================
@@ -622,9 +1092,47 @@ let linkQR = '';
 let tokenQR = '';
 let wakeLock = null;
 
-/* ---------- ba tab: Hôm nay / Ưu đãi / Khách ---------- */
-function chonTab(ten) {
-  const hopLe = ['homnay', 'thongbao', 'uudai', 'khach'].indexOf(ten) >= 0 ? ten : 'homnay';
+/* ---------- trạng thái tab + cache dữ liệu ---------- */
+let tabHienTai = 'homnay';
+let dangTai = false;       // chặn chu kỳ chồng lên nhau khi Apps Script chậm
+let choTaiLai = false;     // có tab mới mở giữa lúc đang tải → tải lại ngay khi xong
+let demChuKy = 0;
+let lanTaiCuoi = 0;
+
+// Chuỗi JSON lần trước của từng bảng — giống hệt thì không vẽ lại DOM
+const chuoiCache = { pending: '', doi: '', users: '', tx: '', uudai: '', voucher: '' };
+
+// Dữ liệu đã chuẩn hoá cho bảng khách / lịch sử
+let dsKhach = [];          // [{sdt, ten, diem, ngay, ngaySinh, maKhach}]
+let dsGiaoDich = [];       // [[sdt, ten, diem, ngay, gio, token, pending_id], ...]
+let dsVoucher = [];        // [{ma, sdt, ten, noi_dung, ngay_het_han, trang_thai, ...}]
+
+// Cấu hình ưu đãi đang có (để tính tiến độ cho từng khách)
+let udBat = false;
+let udTu = '';
+let udDen = '';
+let udDs = [];             // [{moc, ten}] đã sort tăng dần
+
+// Tự động xác nhận + modal khách
+let tuDongBat = false;
+let khachDangXem = '';
+
+// Bộ lọc bảng khách
+let locKhach = 'tat-ca';
+let xepKhach = 'diem-desc';
+let tuKhoaKhach = '';
+let soHienKhach = 20;
+const MOI_TRANG_KHACH = 20;
+
+// Bộ lọc lịch sử
+let tuKhoaGd = '';
+let soHienGd = 50;
+const MOI_TRANG_GD = 50;
+
+/* ---------- bốn tab: Hôm nay / Thông báo / Ưu đãi / Khách ---------- */
+function chonTab(ten, khongTai) {
+  const hopLe = ['homnay', 'thongbao', 'uudai', 'khach', 'thanhvien', 'saoluu'].indexOf(ten) >= 0 ? ten : 'homnay';
+  tabHienTai = hopLe;
 
   document.querySelectorAll('#tabs .tab').forEach((b) => {
     b.classList.toggle('on', b.dataset.pane === hopLe);
@@ -636,6 +1144,9 @@ function chonTab(ten) {
   localStorage.setItem(KEY_TAB, hopLe);
   dongFullQR();          // đổi tab thì đóng QR toàn màn hình cho khỏi đè
   window.scrollTo(0, 0);
+
+  // Chỉ tải dữ liệu của tab vừa mở, không bắn cả 4 bảng mỗi lần bấm
+  if (!khongTai) taiTheoNhuCau(false);
 }
 
 $('tabs').addEventListener('click', (ev) => {
@@ -670,12 +1181,13 @@ function vaoQuanTri() {
 
   $('base-url').value = localStorage.getItem(KEY_BASE) || diaChiMacDinh();
 
-  chonTab(localStorage.getItem(KEY_TAB) || 'homnay');
+  chonTab(localStorage.getItem(KEY_TAB) || 'homnay', true);
 
-  // Tạo QR trước rồi mới tải danh sách — tránh 4 request cùng lúc lên Apps Script
-  taiQRHomNay().then(() => taiTatCa());
+  // Tạo QR trước rồi mới tải danh sách — tránh nhiều request cùng lúc lên Apps Script
+  taiQRHomNay().then(() => taiTheoNhuCau(true));
   taiThongBao();
   taiUuDai();
+  taiTuDong();
   batDauChuKy();
 }
 
@@ -684,6 +1196,11 @@ function thoatQuanTri() {
   mkAdmin = '';
   dungChuKy();
   dongFullQR();
+  dongKhach();
+  chuoiCache.pending = chuoiCache.doi = chuoiCache.users = chuoiCache.tx = chuoiCache.uudai = chuoiCache.voucher = '';
+  dsKhach = [];
+  dsGiaoDich = [];
+  dsVoucher = [];
   $('view-main').classList.add('hidden');
   $('btn-logout').classList.add('hidden');
   $('view-login').classList.remove('hidden');
@@ -807,14 +1324,71 @@ $('btn-luu-tb').addEventListener('click', async () => {
 async function taiUuDai() {
   try {
     const kq = await goiAPI('getUuDai');
-    if (!kq.ok) return;
+    if (!kq.ok) return false;
+    const raw = JSON.stringify({ bat: !!kq.bat, tu: kq.tu || '', den: kq.den || '', ds: kq.ds || [] });
+    if (raw === chuoiCache.uudai) return false;
+    chuoiCache.uudai = raw;
     $('ud-ds').value = (kq.ds || []).map((x) => x.moc + '|' + x.ten).join('\n');
     $('ud-tu').value = kq.tu || '';
     $('ud-den').value = kq.den || '';
     $('ud-bat').checked = !!kq.bat;
+    udBat = !!kq.bat;
+    udTu = String(kq.tu || '');
+    udDen = String(kq.den || '');
+    udDs = (kq.ds || [])
+      .map((x) => ({ moc: parseInt(x && x.moc, 10) || 0, ten: String((x && x.ten) || '').trim() }))
+      .filter((x) => x.moc > 0 && x.ten)
+      .sort((a, b) => a.moc - b.moc);
     capNhatBadgeUD(!!kq.bat, kq.tu, kq.den, (kq.ds || []).length > 0);
-  } catch (err) { /* im lặng, chu kỳ sau thử lại */ }
+    return true;
+  } catch (err) { return false; /* im lặng, chu kỳ sau thử lại */ }
 }
+
+/* ---------- tự động xác nhận khách ---------- */
+function veTuDong(bat) {
+  tuDongBat = !!bat;
+  $('td-bat').checked = tuDongBat;
+  const b = $('td-badge');
+  b.textContent = tuDongBat ? 'Đang bật' : 'Tắt';
+  b.className = 'badge' + (tuDongBat ? '' : ' zero');
+  $('td-hint').textContent = tuDongBat
+    ? 'Bật: khách gửi thông tin là được cộng điểm ngay, không cần chờ duyệt.'
+    : 'Tắt: yêu cầu của khách sẽ chờ chủ tiệm bấm xác nhận.';
+}
+
+async function taiTuDong() {
+  try {
+    const kq = await goiAPI('getTuDong', { adminToken: mkAdmin });
+    if (!kq.ok) return;
+    veTuDong(!!kq.bat);
+  } catch (err) { /* im lặng */ }
+}
+
+$('td-bat').addEventListener('change', async () => {
+  const cb = $('td-bat');
+  const bat = cb.checked;
+  cb.disabled = true;
+  try {
+    const kq = await goiAPI('luuTuDong', { adminToken: mkAdmin, bat });
+    if (!kq.ok) {
+      toast(kq.msg || 'Không lưu được', 'bad');
+      veTuDong(tuDongBat);
+      return;
+    }
+    veTuDong(!!kq.bat);
+    toast(kq.msg || (kq.bat ? 'Đã bật tự động xác nhận' : 'Đã tắt tự động xác nhận'), 'ok');
+    chuoiCache.pending = '';
+    if (tabHienTai === 'homnay') {
+      await taiPending(true);
+      if (bat) { chuoiCache.tx = ''; await taiGiaoDich(); }
+    }
+  } catch (err) {
+    toast(err.message, 'bad');
+    veTuDong(tuDongBat);
+  } finally {
+    cb.disabled = false;
+  }
+});
 
 // Nhãn trạng thái: chưa có mốc / chưa tới ngày / đang chạy / đã hết hạn / tắt
 function trangThaiUD(bat, tu, den, coMoc) {
@@ -909,7 +1483,11 @@ $('btn-luu-ud').addEventListener('click', async () => {
   try {
     const kq = await goiAPI('luuUuDai', { adminToken: mkAdmin, bat, ds, tu, den });
     toast(kq.msg || (kq.ok ? 'Đã lưu' : 'Không lưu được'), kq.ok ? 'ok' : 'bad');
-    if (kq.ok) capNhatBadgeUDTheoForm();
+    if (kq.ok) {
+      capNhatBadgeUDTheoForm();
+      await taiUuDai();
+      if (tabHienTai === 'khach') veKhach();
+    }
   } catch (err) {
     toast(err.message, 'bad');
   } finally {
@@ -926,6 +1504,9 @@ async function taiDoiThuong(imLang) {
       if (!imLang) toast(kq.msg || 'Không tải được danh sách', 'bad');
       return;
     }
+    const raw = JSON.stringify(kq.data || []);
+    if (raw === chuoiCache.doi) return;
+    chuoiCache.doi = raw;
     veDoiThuong(kq.data || []);
   } catch (err) {
     if (!imLang) toast(err.message, 'bad');
@@ -1117,6 +1698,9 @@ async function taiPending(imLang) {
       if (String(kq.msg || '').toLowerCase().indexOf('mật khẩu') >= 0) thoatQuanTri();
       return;
     }
+    const raw = JSON.stringify(kq.data || []);
+    if (raw === chuoiCache.pending) return;
+    chuoiCache.pending = raw;
     vePending(kq.data || []);
   } catch (err) {
     if (!imLang) toast(err.message, 'bad');
@@ -1140,6 +1724,7 @@ function vePending(ds) {
       <div class="who">
         <p class="name">${esc(p.ten)}</p>
         <p class="meta">${esc(dinhDangSDT(p.sdt))} · ${esc(p.gio || '')} · ${esc(ngayVN(p.ngay))}</p>
+        <p class="meta">Ngày sinh: ${esc(p.ngay_sinh ? ngayVN(p.ngay_sinh) : 'Chưa có')}</p>
       </div>
       <div class="acts">
         <button class="btn-ok" data-ok="${esc(p.id)}">Xác nhận</button>
@@ -1164,7 +1749,7 @@ $('pending-list').addEventListener('click', async (ev) => {
   try {
     const kq = await goiAPI(laXacNhan ? 'xacNhan' : 'tuChoi', { adminToken: mkAdmin, id });
     toast(kq.msg || (kq.ok ? 'Xong' : 'Có lỗi'), kq.ok ? 'ok' : 'bad');
-    await taiTatCa();
+    await taiSauKhiDuyet();
   } catch (err) {
     toast(err.message, 'bad');
     nut.disabled = false;
@@ -1177,69 +1762,598 @@ async function taiUsers() {
   try {
     const kq = await goiAPI('getUsers', { adminToken: mkAdmin });
     if (!kq.ok) return;
-    const ds = kq.data || [];   // [[sdt, ten, diem_tong, ngay_dang_ky], ...]
-    $('users-body').innerHTML = ds.length
-      ? ds.map((u) => `<tr>
-          <td class="ten">${esc(u[1])}</td>
-          <td>${esc(dinhDangSDT(u[0]))}</td>
-          <td class="num">${esc(u[2])}</td>
-        </tr>`).join('')
-      : '<tr><td colspan="3" class="empty">Chưa có khách nào.</td></tr>';
+    const raw = JSON.stringify(kq.data || []);
+    if (raw === chuoiCache.users) { veThongKeDiemHomNay(); return; }
+    chuoiCache.users = raw;
+
+    // [[sdt, ten, diem_tong, ngay_dang_ky, ngay_sinh, ma_kh], ...] -> object gọn cho việc lọc / sắp xếp
+    dsKhach = (kq.data || []).map((u) => ({
+      sdt: String(u[0] == null ? '' : u[0]).replace(/\D/g, ''),
+      ten: String(u[1] == null || u[1] === '' ? 'Khách' : u[1]),
+      diem: Number(u[2]) || 0,
+      ngay: String(u[3] == null ? '' : u[3]),
+      ngaySinh: String(u[4] == null ? '' : u[4]),
+      maKhach: String(u[5] == null ? '' : u[5]).trim().toUpperCase(),
+    }));
+    veKhach();
   } catch (err) { /* im lặng, lần sau thử lại */ }
 }
+
+// Bỏ dấu tiếng Việt để tìm "duong" ra "Dương", "d" ra "đ"
+function boDau(s) {
+  return String(s == null ? '' : s)
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'D')
+    .toLowerCase();
+}
+
+const SO_SANH_KHACH = {
+  'diem-desc': (a, b) => b.diem - a.diem || a.ten.localeCompare(b.ten, 'vi'),
+  'diem-asc': (a, b) => a.diem - b.diem || a.ten.localeCompare(b.ten, 'vi'),
+  'ten-asc': (a, b) => a.ten.localeCompare(b.ten, 'vi') || b.diem - a.diem,
+  'moi-nhat': (a, b) => b.ngay.localeCompare(a.ngay) || b.diem - a.diem,
+};
+
+// Danh sách sau khi lọc + sắp xếp — dùng chung cho bảng và file CSV
+function danhSachKhachLoc() {
+  const q = boDau(tuKhoaKhach).trim();
+  const qs = q.replace(/\s+/g, '');
+  const homNay = homNayStr();
+  const ds = dsKhach.filter((k) => {
+    if (locKhach === 'moi-hom-nay' && k.ngay !== homNay) return false;
+    if (locKhach === 'tu-5' && k.diem < 5) return false;
+    if (locKhach === 'tu-10' && k.diem < 10) return false;
+    if (!q && !qs) return true;
+    if (q && boDau(k.ten).indexOf(q) >= 0) return true;
+    return qs ? k.sdt.indexOf(qs) >= 0 : false;
+  });
+  return ds.sort(SO_SANH_KHACH[xepKhach] || SO_SANH_KHACH['diem-desc']);
+}
+
+function veThongKeDiemHomNay() {
+  const homNay = homNayStr();
+  let diemHomNay = 0;
+  for (let i = 0; i < dsGiaoDich.length; i++) {
+    const t = dsGiaoDich[i];
+    if (String(t[3]) === homNay) diemHomNay += Number(t[2]) || 0;
+  }
+  $('kh-diem-homnay').textContent = diemHomNay;
+}
+
+function lechNgay(tuNgay, denNgay) {
+  const a = String(tuNgay || '').slice(0, 10), b = String(denNgay || '').slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(a) || !/^\d{4}-\d{2}-\d{2}$/.test(b)) return 0;
+  const ua = Date.UTC(+a.slice(0, 4), +a.slice(5, 7) - 1, +a.slice(8, 10));
+  const ub = Date.UTC(+b.slice(0, 4), +b.slice(5, 7) - 1, +b.slice(8, 10));
+  return Math.round((ub - ua) / 86400000);
+}
+
+// Số ngày tới sinh nhật kế tiếp (0 = hôm nay), -1 nếu không có / ngày sinh sai
+function soNgayToiSinhNhat(ngaySinh) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(ngaySinh || ''));
+  if (!m) return -1;
+  const mo = Number(m[2]), ngay = Number(m[3]);
+  const kiem = new Date(2000, mo - 1, ngay);   // 2000 nhuận để nhận 29/2
+  if (kiem.getMonth() !== mo - 1 || kiem.getDate() !== ngay) return -1;
+
+  const homNay = homNayStr();
+  const nam = Number(homNay.slice(0, 4));
+  const tao = (y) => {
+    const d = new Date(y, mo - 1, ngay);
+    if (d.getMonth() !== mo - 1) return new Date(y, mo - 1, ngay - 1); // 29/2 năm không nhuận -> 28/2
+    return d;
+  };
+  const fmt = (d) => d.getFullYear() + '-' +
+    String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  let sn = fmt(tao(nam));
+  if (sn < homNay) sn = fmt(tao(nam + 1));
+  return lechNgay(homNay, sn);
+}
+
+// Điểm trong kỳ ưu đãi của từng SĐT — tính từ lịch sử giao dịch
+function diemTrongKyTheoKhach() {
+  const map = {};
+  for (let i = 0; i < dsGiaoDich.length; i++) {
+    const t = dsGiaoDich[i];
+    const ngay = String(t[3] || '');
+    if (udTu && ngay < udTu) continue;
+    if (udDen && ngay > udDen) continue;
+    const sdt = String(t[0] == null ? '' : t[0]).replace(/\D/g, '');
+    if (!sdt) continue;
+    map[sdt] = (map[sdt] || 0) + (Number(t[2]) || 0);
+  }
+  return map;
+}
+
+function uuDaiDangApDung() {
+  if (!udBat || !udDs.length) return false;
+  const hn = homNayStr();
+  if (udTu && hn < udTu) return false;
+  if (udDen && hn > udDen) return false;
+  return true;
+}
+
+// Dòng tiến độ ưu đãi của một khách (rỗng nếu ưu đãi không áp dụng)
+function dongUuDaiKhach(diemKy) {
+  if (!uuDaiDangApDung()) return '';
+  const diem = Number(diemKy) || 0;
+  const ke = udDs.find((x) => x.moc > diem);
+  if (ke) {
+    return 'Ưu đãi ' + diem + '/' + ke.moc + ' · còn ' + (ke.moc - diem) + ' điểm: ' + ke.ten;
+  }
+  const cuoi = udDs[udDs.length - 1];
+  return 'Đã đủ mốc ' + cuoi.moc + ' điểm: ' + cuoi.ten;
+}
+
+/* ---------- thống kê tháng + chăm sóc khách ---------- */
+function thongKeThang() {
+  const thang = homNayStr().slice(0, 7);
+  const coMat = new Set();
+  const truoc = new Set();
+  const map = {};
+  let luot = 0;
+
+  for (let i = 0; i < dsGiaoDich.length; i++) {
+    const t = dsGiaoDich[i];
+    const ngay = String(t[3] || '');
+    if (!ngay) continue;
+    const sdt = String(t[0] == null ? '' : t[0]).replace(/\D/g, '');
+    if (ngay.slice(0, 7) === thang) {
+      luot++;
+      if (!sdt) continue;
+      coMat.add(sdt);
+      const m = map[sdt] || (map[sdt] = { ten: 'Khách', luot: 0 });
+      m.luot += Number(t[2]) || 1;
+      m.ten = String(t[1] || m.ten);
+    } else if (ngay.slice(0, 7) < thang && sdt) {
+      truoc.add(sdt);
+    }
+  }
+
+  let khachMoi = 0;
+  for (let i = 0; i < dsKhach.length; i++) {
+    if (String(dsKhach[i].ngay || '').slice(0, 7) === thang) khachMoi++;
+  }
+  let quayLai = 0;
+  truoc.forEach((sdt) => { if (coMat.has(sdt)) quayLai++; });
+
+  const top = Object.keys(map)
+    .map((sdt) => map[sdt])
+    .sort((a, b) => b.luot - a.luot || a.ten.localeCompare(b.ten, 'vi'))
+    .slice(0, 5);
+
+  return { thang, luot, khach: coMat.size, khachMoi, quayLai, top };
+}
+
+function veThongKeThang() {
+  const tk = thongKeThang();
+  $('tk-thang').textContent = 'Tháng ' + Number(tk.thang.slice(5, 7)) + '/' + tk.thang.slice(0, 4);
+  $('tk-luot').textContent = tk.luot;
+  $('tk-khach').textContent = tk.khach;
+  $('tk-moi').textContent = tk.khachMoi;
+  $('tk-quaylai').textContent = tk.quayLai;
+  $('tk-top').innerHTML = tk.top.length
+    ? tk.top.map((x, i) => `<li class="${i < 3 ? 'h' + (i + 1) : ''}">
+        <span class="rk">${i + 1}</span>
+        <span class="tn">${esc(x.ten)}</span>
+        <span class="tl">${esc(x.luot)} lượt</span>
+      </li>`).join('')
+    : '<li><span class="tn" style="color:var(--muted);font-weight:600">Chưa có lượt cắt nào trong tháng.</span></li>';
+}
+
+function veChamSoc() {
+  const homNay = homNayStr();
+  const THU = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
+  const d = new Date(homNay + 'T00:00:00');
+  $('care-today').textContent = 'Hôm nay: ' + THU[d.getDay()] + ', ' + ngayVN(homNay);
+  const last = {};
+  for (let i = 0; i < dsGiaoDich.length; i++) {
+    const t = dsGiaoDich[i];
+    const sdt = String(t[0] == null ? '' : t[0]).replace(/\D/g, '');
+    const ngay = String(t[3] || '');
+    if (sdt && ngay && (!last[sdt] || ngay > last[sdt])) last[sdt] = ngay;
+  }
+
+  // Sinh nhật trong 30 ngày tới
+  const dsSn = [];
+  dsKhach.forEach((k) => {
+    const con = soNgayToiSinhNhat(k.ngaySinh);
+    if (con >= 0 && con <= 30) dsSn.push({ k, con });
+  });
+  dsSn.sort((a, b) => a.con - b.con || a.k.ten.localeCompare(b.k.ten, 'vi'));
+  $('care-sn-count').textContent = dsSn.length;
+  $('care-sn-count').className = 'badge' + (dsSn.length ? '' : ' zero');
+  $('care-sinhnhat').innerHTML = dsSn.length
+    ? dsSn.map(({ k, con }) => `<div class="care-item">
+        <div class="ci-main">
+          <p class="ci-name">${esc(k.ten)}</p>
+          <p class="ci-sub">${esc(dinhDangSDT(k.sdt))} · Sinh ${esc(ngayVN(k.ngaySinh))}</p>
+        </div>
+        <span class="ci-tag${con === 0 ? ' today' : ''}">${con === 0 ? 'Hôm nay' : (con === 1 ? 'Ngày mai' : 'Còn ' + con + ' ngày')}</span>
+      </div>`).join('')
+    : '<p class="care-empty">Chưa có khách nào sinh nhật trong 30 ngày tới.</p>';
+
+  // Khách trên 30 ngày chưa quay lại (chưa cắt lần nào thì tính từ ngày đăng ký)
+  const dsLau = [];
+  dsKhach.forEach((k) => {
+    const lanCuoi = last[k.sdt] || '';
+    const moc = lanCuoi || k.ngay;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(moc)) return;
+    const soNgay = lechNgay(moc, homNay);
+    if (soNgay > 30) dsLau.push({ k, lanCuoi, soNgay });
+  });
+  dsLau.sort((a, b) => b.soNgay - a.soNgay || a.k.ten.localeCompare(b.k.ten, 'vi'));
+  $('care-lau-count').textContent = dsLau.length;
+  $('care-lau-count').className = 'badge' + (dsLau.length ? '' : ' zero');
+  $('care-lau').innerHTML = dsLau.length
+    ? dsLau.map(({ k, lanCuoi, soNgay }) => `<div class="care-item">
+        <div class="ci-main">
+          <p class="ci-name">${esc(k.ten)}</p>
+          <p class="ci-sub">${esc(dinhDangSDT(k.sdt))} · ${lanCuoi ? 'Lần cuối ' + esc(ngayVN(lanCuoi)) : 'Chưa cắt lần nào'}</p>
+        </div>
+        <span class="ci-tag">${esc(soNgay)} ngày</span>
+      </div>`).join('')
+    : '<p class="care-empty">Chưa có khách nào lâu quá 30 ngày.</p>';
+}
+
+/* ---------- modal chi tiết khách ---------- */
+function moKhach(sdt) {
+  const k = dsKhach.find((x) => x.sdt === sdt);
+  if (!k) return;
+  khachDangXem = sdt;
+  const tx = dsGiaoDich
+    .filter((t) => String(t[0] == null ? '' : t[0]).replace(/\D/g, '') === sdt)
+    .slice()
+    .sort((a, b) =>
+      String(b[3] || '').localeCompare(String(a[3] || '')) ||
+      String(b[4] || '').localeCompare(String(a[4] || '')));
+
+  $('khm-ten').textContent = k.ten;
+  $('khm-sdt').textContent = dinhDangSDT(k.sdt);
+  $('khm-diem').textContent = k.diem;
+  $('khm-ngaysinh').textContent = k.ngaySinh ? ngayVN(k.ngaySinh) : 'Chưa có';
+  $('khm-ngaydk').textContent = k.ngay ? ngayVN(k.ngay) : '—';
+  $('khm-lan').textContent = tx.length;
+
+  const diemKy = diemTrongKyTheoKhach()[k.sdt] || 0;
+  const uu = dongUuDaiKhach(diemKy);
+  const boxUu = $('khm-uu');
+  if (uu) {
+    boxUu.textContent = uu + ' · Điểm trong kỳ: ' + diemKy;
+    boxUu.classList.remove('hidden');
+  } else {
+    boxUu.classList.add('hidden');
+    boxUu.textContent = '';
+  }
+
+  $('khm-tx').innerHTML = tx.length
+    ? tx.map((t, i) => `<tr>
+        <td class="stt"><span class="sq">${i + 1}</span></td>
+        <td>${esc(ngayVN(t[3]))}</td>
+        <td class="right">${esc(t[4] || '')}</td>
+        <td class="num">+${esc(t[2])}</td>
+      </tr>`).join('')
+    : '<tr><td colspan="4" class="empty">Khách chưa có lịch sử cắt nào.</td></tr>';
+
+  $('kh-modal').classList.remove('hidden');
+  document.body.style.overflow = 'hidden';
+}
+
+function dongKhach() {
+  const m = $('kh-modal');
+  if (!m || m.classList.contains('hidden')) return;
+  m.classList.add('hidden');
+  document.body.style.overflow = '';
+  khachDangXem = '';
+}
+
+function veKhach() {
+  const tong = dsKhach.length;
+  let tongDiem = 0, moiHomNay = 0;
+  const homNay = homNayStr();
+  for (let i = 0; i < tong; i++) {
+    tongDiem += dsKhach[i].diem;
+    if (dsKhach[i].ngay === homNay) moiHomNay++;
+  }
+
+  $('kh-tong-khach').textContent = tong;
+  $('kh-tong-diem').textContent = tongDiem;
+  $('kh-moi-homnay').textContent = moiHomNay;
+  $('kh-badge').textContent = tong;
+  $('kh-badge').className = 'badge' + (tong ? '' : ' zero');
+
+  const ds = danhSachKhachLoc();
+  const xem = ds.slice(0, soHienKhach);
+  const body = $('users-body');
+  const diemKyMap = diemTrongKyTheoKhach();
+  const uuBat = uuDaiDangApDung();
+
+  if (!tong) {
+    body.innerHTML = '<tr><td colspan="4" class="empty">Chưa có khách nào.</td></tr>';
+  } else if (!ds.length) {
+    body.innerHTML = '<tr><td colspan="4" class="empty">Không tìm thấy khách phù hợp.</td></tr>';
+  } else {
+    // Huy hiệu vàng / bạc / đồng chỉ khi đang xem toàn bộ, xếp theo điểm
+    const bangXepHang = xepKhach === 'diem-desc' && locKhach === 'tat-ca' && !tuKhoaKhach.trim();
+    body.innerHTML = xem.map((k, i) => {
+      const stt = i + 1;
+      const hang = bangXepHang && stt <= 3 ? ' hang' + stt : '';
+      const uu = uuBat ? dongUuDaiKhach(diemKyMap[k.sdt] || 0) : '';
+      return `<tr data-sdt="${esc(k.sdt)}" title="Bấm xem lịch sử khách">
+          <td class="stt${hang}"><span class="sq">${stt}</span></td>
+          <td>
+            <div class="ten">${esc(k.ten)}</div>
+            ${uu ? `<div class="uu-dat" title="${esc(uu)}">${esc(uu)}</div>` : ''}
+          </td>
+          <td class="sdt">${esc(dinhDangSDT(k.sdt))}</td>
+          <td class="num">${esc(k.diem)}</td>
+        </tr>`;
+    }).join('');
+  }
+
+  $('kh-foot-info').textContent = !tong
+    ? 'Chưa có khách.'
+    : (ds.length ? 'Đang hiện ' + xem.length + ' / ' + ds.length + ' khách' : '0 khách phù hợp');
+
+  const conLai = ds.length - xem.length;
+  const nutThem = $('btn-kh-them');
+  nutThem.classList.toggle('hidden', conLai <= 0);
+  nutThem.textContent = conLai > 0 ? 'Xem thêm ' + Math.min(MOI_TRANG_KHACH, conLai) + ' khách' : 'Xem thêm';
+  $('btn-kh-thu').classList.toggle('hidden', xem.length <= MOI_TRANG_KHACH);
+
+  veThongKeDiemHomNay();
+  veThongKeThang();
+  veChamSoc();
+}
+
+$('users-body').addEventListener('click', (ev) => {
+  const tr = ev.target.closest('tr[data-sdt]');
+  if (tr) moKhach(tr.dataset.sdt);
+});
+$('khm-dong').addEventListener('click', dongKhach);
+$('kh-modal').addEventListener('click', (ev) => {
+  if (ev.target === $('kh-modal')) dongKhach();
+});
+
+$('kh-search').addEventListener('input', () => {
+  tuKhoaKhach = $('kh-search').value;
+  soHienKhach = MOI_TRANG_KHACH;
+  $('kh-search-wrap').classList.toggle('co-chu', !!tuKhoaKhach);
+  veKhach();
+});
+
+$('kh-clear').addEventListener('click', () => {
+  $('kh-search').value = '';
+  tuKhoaKhach = '';
+  soHienKhach = MOI_TRANG_KHACH;
+  $('kh-search-wrap').classList.remove('co-chu');
+  veKhach();
+  $('kh-search').focus();
+});
+
+$('kh-sort').addEventListener('change', () => {
+  xepKhach = $('kh-sort').value;
+  soHienKhach = MOI_TRANG_KHACH;
+  veKhach();
+});
+
+$('kh-chips').addEventListener('click', (ev) => {
+  const nut = ev.target.closest('[data-loc]');
+  if (!nut) return;
+  locKhach = nut.dataset.loc;
+  soHienKhach = MOI_TRANG_KHACH;
+  $('kh-chips').querySelectorAll('.chip').forEach((c) => c.classList.toggle('on', c === nut));
+  veKhach();
+});
+
+$('btn-kh-them').addEventListener('click', () => {
+  soHienKhach += MOI_TRANG_KHACH;
+  veKhach();
+});
+
+$('btn-kh-thu').addEventListener('click', () => {
+  soHienKhach = MOI_TRANG_KHACH;
+  veKhach();
+  $('users-body').closest('.scroll').scrollTop = 0;
+});
+
+// Xuất đúng danh sách đang lọc + sắp xếp ra CSV (mở được bằng Excel / Google Sheets)
+$('btn-kh-csv').addEventListener('click', () => {
+  if (!dsKhach.length) { toast('Chưa có khách để xuất', 'bad'); return; }
+  const ds = danhSachKhachLoc();
+  const q = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+  const dong = [['STT', 'Tên', 'SĐT', 'Điểm', 'Ngày sinh', 'Ngày đăng ký'].map(q).join(',')];
+  ds.forEach((k, i) => dong.push([
+    i + 1, k.ten, k.sdt, k.diem,
+    k.ngaySinh ? ngayVN(k.ngaySinh) : '',
+    ngayVN(k.ngay),
+  ].map(q).join(',')));
+
+  const blob = new Blob(['\uFEFF' + dong.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'khach-tich-diem-' + homNay() + '.csv';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+  toast('Đã tải ' + ds.length + ' khách (CSV)', 'ok');
+});
 
 /* ---------- lịch sử + đã xác nhận hôm nay ---------- */
 async function taiGiaoDich() {
   try {
     const kq = await goiAPI('getTransactions', { adminToken: mkAdmin });
     if (!kq.ok) return;
-    const ds = kq.data || [];   // [[sdt, ten, diem, ngay, gio, token, pending_id], ...]
-    const today = homNay();
-    const homNayDs = ds.filter((t) => String(t[3]) === today);
-
-    $('today-count').textContent = homNayDs.length;
-    $('today-count').className = 'badge' + (homNayDs.length ? '' : ' zero');
-
-    $('today-body').innerHTML = homNayDs.length
-      ? homNayDs.map((t) => `<tr>
-          <td class="ten">${esc(t[1])}</td>
-          <td>${esc(dinhDangSDT(t[0]))}</td>
-          <td class="right">${esc(t[4] || '')}</td>
-        </tr>`).join('')
-      : '<tr><td colspan="3" class="empty">Chưa có.</td></tr>';
-
-    $('tx-body').innerHTML = ds.length
-      ? ds.slice(0, 200).map((t) => `<tr>
-          <td class="ten">${esc(t[1])}</td>
-          <td>${esc(ngayVN(t[3]))}</td>
-          <td class="right">${esc(t[4] || '')}</td>
-          <td class="num">+${esc(t[2])}</td>
-        </tr>`).join('')
-      : '<tr><td colspan="4" class="empty">Chưa có giao dịch.</td></tr>';
+    const raw = JSON.stringify(kq.data || []);
+    if (raw === chuoiCache.tx) return;
+    chuoiCache.tx = raw;
+    dsGiaoDich = kq.data || [];   // [[sdt, ten, diem, ngay, gio, token, pending_id], ...]
+    veGiaoDich();
   } catch (err) { /* im lặng */ }
 }
 
-async function taiTatCa() {
-  // Chạy lần lượt, không bắn 3 request cùng lúc:
-  // Apps Script xử lý tuần tự, gọi song song dễ có request bị bỏ.
+function danhSachGdLoc() {
+  const q = boDau(tuKhoaGd).trim();
+  const qs = q.replace(/\s+/g, '');
+  if (!q && !qs) return dsGiaoDich;
+  return dsGiaoDich.filter((t) => {
+    const sdt = String(t[0] == null ? '' : t[0]).replace(/\D/g, '');
+    if (q && boDau(t[1]).indexOf(q) >= 0) return true;
+    return qs ? sdt.indexOf(qs) >= 0 : false;
+  });
+}
+
+function veGiaoDich() {
+  const ds = dsGiaoDich;
+  const today = homNay();
+  const homNayDs = ds.filter((t) => String(t[3]) === today);
+
+  $('today-count').textContent = homNayDs.length;
+  $('today-count').className = 'badge' + (homNayDs.length ? '' : ' zero');
+
+  $('today-body').innerHTML = homNayDs.length
+    ? homNayDs.map((t) => `<tr>
+        <td class="ten">${esc(t[1])}</td>
+        <td>${esc(dinhDangSDT(t[0]))}</td>
+        <td class="right">${esc(t[4] || '')}</td>
+      </tr>`).join('')
+    : '<tr><td colspan="3" class="empty">Chưa có.</td></tr>';
+
+  $('ls-badge').textContent = ds.length;
+  $('ls-badge').className = 'badge' + (ds.length ? '' : ' zero');
+
+  const dsLoc = danhSachGdLoc();
+  const xem = dsLoc.slice(0, soHienGd);
+  $('tx-body').innerHTML = dsLoc.length
+    ? xem.map((t, i) => `<tr>
+        <td class="stt"><span class="sq">${i + 1}</span></td>
+        <td>
+          <div class="ten">${esc(t[1] || 'Khách')}</div>
+          <div class="sub-td">${esc(dinhDangSDT(t[0]))}</div>
+        </td>
+        <td>${esc(ngayVN(t[3]))}</td>
+        <td class="right">${esc(t[4] || '')}</td>
+        <td class="num">+${esc(t[2])}</td>
+      </tr>`).join('')
+    : '<tr><td colspan="5" class="empty">' + (ds.length ? 'Không tìm thấy giao dịch phù hợp.' : 'Chưa có giao dịch.') + '</td></tr>';
+
+  $('ls-foot-info').textContent = ds.length
+    ? (dsLoc.length ? 'Đang hiện ' + xem.length + ' / ' + dsLoc.length + ' giao dịch' : '0 giao dịch phù hợp')
+    : '';
+  const conLai = dsLoc.length - xem.length;
+  const nutThem = $('btn-ls-them');
+  nutThem.classList.toggle('hidden', conLai <= 0);
+  nutThem.textContent = conLai > 0 ? 'Xem thêm ' + Math.min(MOI_TRANG_GD, conLai) + ' giao dịch' : 'Xem thêm';
+
+  veThongKeDiemHomNay();
+  if (tabHienTai === 'khach' && dsKhach.length) veKhach();
+}
+
+$('ls-search').addEventListener('input', () => {
+  tuKhoaGd = $('ls-search').value;
+  soHienGd = MOI_TRANG_GD;
+  $('ls-search-wrap').classList.toggle('co-chu', !!tuKhoaGd);
+  veGiaoDich();
+});
+
+$('ls-clear').addEventListener('click', () => {
+  $('ls-search').value = '';
+  tuKhoaGd = '';
+  soHienGd = MOI_TRANG_GD;
+  $('ls-search-wrap').classList.remove('co-chu');
+  veGiaoDich();
+  $('ls-search').focus();
+});
+
+$('btn-ls-them').addEventListener('click', () => {
+  soHienGd += MOI_TRANG_GD;
+  veGiaoDich();
+});
+
+/* ---------- tải dữ liệu theo tab đang mở ---------- */
+// Luôn canh danh sách chờ duyệt (để tab Hôm nay có số đỏ báo khách mới),
+// còn bảng nặng (khách / lịch sử / ưu đãi) chỉ tải khi tab đó đang mở.
+async function taiTheoNhuCau(dayDu) {
+  if (document.hidden) return;
+  if (dangTai) { choTaiLai = true; return; }
+  dangTai = true;
+  choTaiLai = false;
+  try {
+    await taiPending(true);
+
+    if (tabHienTai === 'homnay') {
+      await taiGiaoDich();
+    } else if (tabHienTai === 'uudai') {
+      await taiDoiThuong(true);
+    } else if (tabHienTai === 'khach') {
+      const udDoi = await taiUuDai();
+      await taiGiaoDich();
+      await taiUsers();
+      if (udDoi && dsKhach.length) veKhach();
+    } else if (tabHienTai === 'thanhvien') {
+      await taiUsers();
+      await taiVouchers();
+    } else if (tabHienTai === 'saoluu') {
+      await taiSaoLuu();
+    }
+
+    if (dayDu && tabHienTai !== 'uudai') await taiDoiThuong(true);
+    else if (tabHienTai !== 'uudai' && demChuKy % 3 === 0) await taiDoiThuong(true);
+
+    lanTaiCuoi = Date.now();
+  } finally {
+    dangTai = false;
+    if (choTaiLai) {
+      choTaiLai = false;
+      setTimeout(() => taiTheoNhuCau(false), 0);
+    }
+  }
+}
+
+// Sau khi duyệt / từ chối một yêu cầu: chỉ tải lại thứ vừa đổi
+async function taiSauKhiDuyet() {
+  chuoiCache.pending = '';
   await taiPending(true);
-  await taiDoiThuong(true);
-  await taiUsers();
-  await taiGiaoDich();
+  if (tabHienTai === 'homnay' || tabHienTai === 'khach') {
+    chuoiCache.tx = '';
+    await taiGiaoDich();
+  }
+  if (tabHienTai === 'khach') await taiUsers();
+  lanTaiCuoi = Date.now();
 }
 
 /* ---------- chu kỳ 10 giây ---------- */
 function batDauChuKy() {
   dungChuKy();
-  chuKy = setInterval(() => { taiTatCa(); }, CHU_KY_REFRESH);
+  demChuKy = 0;
+  chuKy = setInterval(() => {
+    demChuKy++;
+    taiTheoNhuCau(false);
+  }, CHU_KY_REFRESH);
 }
 function dungChuKy() {
   if (chuKy) clearInterval(chuKy);
   chuKy = null;
 }
 
+// Quay lại tab trình duyệt sau khi rời đi → cập nhật ngay, khỏi chờ hết chu kỳ
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) return;
+  if (!mkAdmin || $('view-main').classList.contains('hidden')) return;
+  if (Date.now() - lanTaiCuoi >= CHU_KY_REFRESH) taiTheoNhuCau(false);
+});
+
 $('btn-refresh').addEventListener('click', async () => {
-  await taiTatCa();
+  chuoiCache.pending = '';
+  if (tabHienTai === 'khach') { chuoiCache.users = ''; chuoiCache.tx = ''; chuoiCache.uudai = ''; }
+  if (tabHienTai === 'homnay') chuoiCache.tx = '';
+  if (tabHienTai === 'thanhvien') { chuoiCache.users = ''; chuoiCache.voucher = ''; }
+  if (tabHienTai === 'saoluu') await taiSaoLuu();
+  await taiTheoNhuCau(false);
   toast('Đã làm mới');
 });
 
@@ -1248,6 +2362,252 @@ $('btn-lich-su').addEventListener('click', () => {
   const dangAn = w.classList.contains('hidden');
   w.classList.toggle('hidden', !dangAn);
   $('btn-lich-su').textContent = dangAn ? 'Ẩn' : 'Xem';
+});
+
+/* =========================================================
+   THÀNH VIÊN, VOUCHER, SAO LƯU
+   ========================================================= */
+const NHAN_VOUCHER = { chua_dung: 'Chưa dùng', da_dung: 'Đã dùng', huy: 'Đã huỷ', het_han: 'Hết hạn' };
+
+let tvScanner = null;
+
+function timKhachTrongDs(q) {
+  const raw = String(q || '').trim();
+  if (!raw) return null;
+  const so = raw.replace(/\D/g, '');
+  if (/^0\d{9}$/.test(so)) {
+    const k = dsKhach.find((x) => x.sdt === so);
+    if (k) return k;
+  }
+  const ma = raw.toUpperCase();
+  return dsKhach.find((x) => x.maKhach && x.maKhach === ma) || null;
+}
+
+function hienThanhVien(k) {
+  $('tv-khach').classList.toggle('hidden', !k);
+  if (!k) return;
+  $('tv-ten').textContent = k.ten;
+  $('tv-sdt').textContent = dinhDangSDT(k.sdt);
+  $('tv-ma').textContent = k.maKhach || '—';
+  $('tv-diem').textContent = k.diem;
+  $('vc-sdt').value = k.sdt;
+}
+
+async function timThanhVien(q) {
+  $('tv-err').textContent = '';
+  if (!dsKhach.length) await taiUsers();
+  const k = timKhachTrongDs(q);
+  if (!k) {
+    hienThanhVien(null);
+    $('tv-err').textContent = 'Không tìm thấy thành viên với "' + q + '". Kiểm tra lại mã hoặc SĐT.';
+    return null;
+  }
+  hienThanhVien(k);
+  return k;
+}
+
+$('form-tv').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const q = $('tv-query').value.trim();
+  if (!q) { $('tv-err').textContent = 'Nhập mã thành viên hoặc số điện thoại.'; return; }
+  const nut = $('btn-tv-tim');
+  nut.disabled = true;
+  try { await timThanhVien(q); }
+  catch (err) { $('tv-err').textContent = err.message; }
+  finally { nut.disabled = false; }
+});
+
+// QR thẻ thành viên là URL .../lichsu.html?ma=TVXXXXXX -> lấy mã TV...
+function tachMaThanhVien(text) {
+  const raw = String(text || '').trim();
+  if (!raw) return '';
+  try {
+    const u = new URL(raw);
+    const m = (u.searchParams.get('ma') || '').trim();
+    if (m) return m.toUpperCase();
+  } catch (e) { /* không phải URL */ }
+  const m = raw.toUpperCase().match(/TV[A-Z0-9]{6}/);
+  return m ? m[0] : '';
+}
+
+async function dungQuetTV() {
+  if (!tvScanner) return;
+  try {
+    const st = tvScanner.getState();
+    if (st === 2 || st === 3) await tvScanner.stop();
+    await tvScanner.clear();
+  } catch (e) { /* camera đã tắt */ }
+  tvScanner = null;
+  $('tv-reader').innerHTML = '';
+  $('tv-reader-wrap').classList.add('hidden');
+}
+
+$('btn-tv-quet').addEventListener('click', async () => {
+  $('tv-err').textContent = '';
+  if (typeof Html5Qrcode === 'undefined') {
+    $('tv-err').textContent = 'Không tải được thư viện quét QR. Nhập mã hoặc SĐT thủ công.';
+    return;
+  }
+  await dungQuetTV();
+  $('tv-reader-wrap').classList.remove('hidden');
+  tvScanner = new Html5Qrcode('tv-reader', { verbose: false });
+  try {
+    await tvScanner.start(
+      { facingMode: 'environment' },
+      { fps: 10, qrbox: { width: 220, height: 220 }, aspectRatio: 1 },
+      async (text) => {
+        const ma = tachMaThanhVien(text);
+        if (!ma) return;
+        await dungQuetTV();
+        $('tv-query').value = ma;
+        try { await timThanhVien(ma); } catch (err) { $('tv-err').textContent = err.message; }
+      },
+      () => { /* bỏ qua lỗi từng khung hình */ }
+    );
+  } catch (err) {
+    await dungQuetTV();
+    $('tv-err').textContent = 'Không mở được camera. Nhập mã thành viên hoặc SĐT bên trên.';
+  }
+});
+
+$('btn-tv-dong-quet').addEventListener('click', dungQuetTV);
+
+/* ---------- voucher ---------- */
+async function taiVouchers() {
+  try {
+    const kq = await goiAPI('getVouchers', { adminToken: mkAdmin });
+    if (!kq.ok) return;
+    const raw = JSON.stringify(kq.data || []);
+    if (raw === chuoiCache.voucher) return;
+    chuoiCache.voucher = raw;
+    dsVoucher = kq.data || [];
+    veVoucherAdmin();
+  } catch (err) { /* im lặng */ }
+}
+
+function veVoucherAdmin() {
+  const conDung = dsVoucher.filter((v) => v.trang_thai === 'chua_dung').length;
+  $('vc-badge').textContent = conDung;
+  $('vc-badge').className = 'badge' + (conDung ? '' : ' zero');
+  const body = $('vc-body');
+  if (!dsVoucher.length) {
+    body.innerHTML = '<tr><td colspan="6" class="empty">Chưa có voucher nào.</td></tr>';
+    return;
+  }
+  body.innerHTML = dsVoucher.map((v) => {
+    const tt = v.trang_thai || 'chua_dung';
+    const nhan = NHAN_VOUCHER[tt] || 'Chưa dùng';
+    const han = v.ngay_het_han ? ngayVN(v.ngay_het_han) : '—';
+    const nut = tt === 'chua_dung'
+      ? `<div class="vc-act">
+           <button type="button" class="btn-mini" data-vc-dung="${esc(v.ma)}">Dùng</button>
+           <button type="button" class="btn-mini" data-vc-huy="${esc(v.ma)}">Huỷ</button>
+         </div>`
+      : (v.ngay_dung ? '<span style="color:var(--muted);font-size:11.5px">' + esc(ngayVN(v.ngay_dung)) + '</span>' : '');
+    return `<tr>
+      <td class="vc-ma">${esc(v.ma)}</td>
+      <td><div class="ten">${esc(v.ten || 'Khách')}</div><div style="color:var(--muted);font-size:11.5px">${esc(dinhDangSDT(v.sdt))}</div></td>
+      <td>${esc(v.noi_dung)}</td>
+      <td>${esc(han)}</td>
+      <td><span class="vc-tt ${esc(tt)}">${esc(nhan)}</span></td>
+      <td>${nut}</td>
+    </tr>`;
+  }).join('');
+}
+
+$('vc-body').addEventListener('click', async (ev) => {
+  const bDung = ev.target.closest('[data-vc-dung]');
+  const bHuy = ev.target.closest('[data-vc-huy]');
+  if (!bDung && !bHuy) return;
+  const ma = bDung ? bDung.dataset.vcDung : bHuy.dataset.vcHuy;
+  if (bHuy && !confirm('Huỷ voucher ' + ma + '?')) return;
+  const nut = bDung || bHuy;
+  nut.disabled = true;
+  try {
+    const kq = await goiAPI(bDung ? 'dungVoucher' : 'huyVoucher', { adminToken: mkAdmin, ma });
+    toast(kq.msg || (kq.ok ? 'Xong' : 'Có lỗi'), kq.ok ? 'ok' : 'bad');
+    if (kq.ok) { chuoiCache.voucher = ''; await taiVouchers(); }
+    else nut.disabled = false;
+  } catch (err) { toast(err.message, 'bad'); nut.disabled = false; }
+});
+
+$('form-vc').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  $('vc-err').textContent = '';
+  const sdt = $('vc-sdt').value.replace(/\D/g, '');
+  const noiDung = $('vc-noi-dung').value.trim();
+  const hetHan = $('vc-het-han').value;
+  if (!hopLeSDT(sdt)) { $('vc-err').textContent = 'Số điện thoại khách phải đủ 10 số, bắt đầu bằng 0.'; return; }
+  if (!noiDung) { $('vc-err').textContent = 'Nhập nội dung voucher, ví dụ "Giảm 20% dịch vụ".'; return; }
+  const nut = $('btn-vc-tang');
+  nut.disabled = true;
+  try {
+    const kq = await goiAPI('taoVoucher', { adminToken: mkAdmin, sdt, noi_dung: noiDung, ngay_het_han: hetHan });
+    if (!kq.ok) { $('vc-err').textContent = kq.msg || 'Không tạo được voucher.'; return; }
+    toast(kq.msg || 'Đã tặng voucher', 'ok');
+    $('vc-noi-dung').value = '';
+    $('vc-het-han').value = '';
+    chuoiCache.voucher = '';
+    await taiVouchers();
+  } catch (err) {
+    $('vc-err').textContent = err.message;
+  } finally {
+    nut.disabled = false;
+  }
+});
+
+$('btn-vc-tai').addEventListener('click', async () => {
+  chuoiCache.voucher = '';
+  await taiVouchers();
+  toast('Đã làm mới danh sách voucher');
+});
+
+/* ---------- sao lưu Google Sheets ---------- */
+function veSaoLuu(d) {
+  if (!d) return;
+  $('sl-so-ban').textContent = d.so_ban || 0;
+  $('sl-tu-dong').textContent = d.co_trigger ? 'Bật' : 'Chưa bật';
+  let lanCuoi = '—';
+  if (d.lan_cuoi) {
+    const dt = new Date(d.lan_cuoi);
+    if (!isNaN(dt.getTime())) lanCuoi = dt.toLocaleString('vi-VN');
+  }
+  $('sl-lan-cuoi').textContent = lanCuoi;
+  $('sl-ten-file').textContent = d.ten_file || '—';
+  const ds = d.danh_sach || [];
+  $('sl-body').innerHTML = ds.length
+    ? ds.map((f) => `<tr>
+        <td style="word-break:break-all">${esc(f.ten)}</td>
+        <td>${esc(ngayVN(f.ngay))}</td>
+        <td class="right">${esc(f.gio || '')}</td>
+        <td class="num">${esc(Math.round((Number(f.size) || 0) / 1024))}</td>
+      </tr>`).join('')
+    : '<tr><td colspan="4" class="empty">Chưa có bản sao nào. Bấm "Sao lưu ngay" để tạo bản đầu tiên.</td></tr>';
+}
+
+async function taiSaoLuu() {
+  try {
+    const kq = await goiAPI('getSaoLuu', { adminToken: mkAdmin });
+    if (kq.ok) veSaoLuu(kq.data);
+    else toast(kq.msg || 'Không đọc được trạng thái sao lưu', 'bad');
+  } catch (err) { /* im lặng */ }
+}
+
+$('btn-sao-luu-ngay').addEventListener('click', async () => {
+  const nut = $('btn-sao-luu-ngay');
+  nut.disabled = true;
+  const chu = nut.textContent;
+  nut.textContent = 'Đang sao lưu…';
+  try {
+    const kq = await goiAPI('saoLuuNgay', { adminToken: mkAdmin });
+    toast(kq.msg || (kq.ok ? 'Đã sao lưu' : 'Sao lưu lỗi'), kq.ok ? 'ok' : 'bad');
+    if (kq.ok) veSaoLuu(kq.data);
+  } catch (err) {
+    toast(err.message, 'bad');
+  } finally {
+    nut.disabled = false;
+    nut.textContent = chu;
+  }
 });
 
 /* ---------- khởi động ---------- */
@@ -1264,12 +2624,22 @@ $('btn-lich-su').addEventListener('click', () => {
   }
 })();
 
-// Phím Esc đóng QR toàn màn hình
+// Phím Esc đóng QR toàn màn hình / modal khách
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') dongFullQR();
+  if (e.key !== 'Escape') return;
+  if (!$('kh-modal').classList.contains('hidden')) { dongKhach(); return; }
+  dongFullQR();
 });
 
-window.addEventListener('pagehide', () => { dungChuKy(); dongFullQR(); });
+window.addEventListener('pagehide', () => { dungChuKy(); dongFullQR(); dungQuetTV(); });
+</script>
+<script>
+// Đăng ký service worker để cài như app và mở nhanh hơn (bỏ qua nếu không hỗ trợ)
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  });
+}
 </script>
 </body>
 </html>
