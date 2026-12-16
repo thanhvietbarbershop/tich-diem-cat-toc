@@ -52,7 +52,7 @@ Không `npm install`, không bước build. Mở file là chạy.
 
 | Trang | Ai dùng | Việc |
 |---|---|---|
-| `admin.html` | chủ tiệm | 7 tab: **Hôm nay** (QR + duyệt pending + tự động xác nhận), **Thông báo**, **Ưu đãi**, **Khách** (điểm, lịch sử từng khách, thống kê tháng, chăm sóc khách), **Thành viên** (quét QR / tìm mã / SĐT, tặng voucher, danh sách voucher: dùng / huỷ), **Sao lưu** (trạng thái + sao lưu ngay) |
+| `admin.html` | chủ tiệm | 7 tab: **Hôm nay** (QR + duyệt pending + tự động xác nhận), **Thông báo**, **Ưu đãi**, **Khách** (điểm, lịch sử từng khách, thống kê tháng, chăm sóc khách, nút **Xoá** từng khách — xoá cả điểm/lịch sử/voucher/ưu đãi, vĩnh viễn), **Thành viên** (quét QR / tìm mã / SĐT, tặng voucher, danh sách voucher: dùng / huỷ), **Sao lưu** (trạng thái + sao lưu ngay) |
 | `index.html` | khách (mở từ mã QR) | Nhập SĐT + Họ tên + Ngày sinh → xác nhận lại thông tin → xin 1 điểm; nhớ SĐT lần sau điền sẵn; top người cắt nhiều nhất tháng |
 | `lichsu.html` | khách | Nhập SĐT hoặc mở bằng `?ma=TVXXXXXX` / `?sdt=...` → xem tổng điểm, lịch tháng, từng lần cắt, **thẻ thành viên + QR**, **voucher** |
 
@@ -317,6 +317,7 @@ Khoá đang dùng: `thong_bao_bat`, `thong_bao_noi_dung`, `uu_dai_bat`, `uu_dai_
 | `taoVoucher` | `adminToken, sdt, noi_dung, ngay_het_han?` | admin | `{ok, ma, msg}` |
 | `dungVoucher` | `adminToken, ma` | admin | `{ok, msg}` |
 | `huyVoucher` | `adminToken, ma` | admin | `{ok, msg}` |
+| `xoaKhach` | `adminToken, sdt` | admin | `{ok, data:{users,pending,transactions,vouchers,doi_thuong}, msg}` — xoá **vĩnh viễn** khách khỏi cả 5 tab, không hoàn lại |
 | `getSaoLuu` | `adminToken` | admin | `{ok, data:{so_ban,lan_cuoi,ten_file,co_trigger,danh_sach:[{ten,ngay,gio,size}]}}` |
 | `saoLuuNgay` | `adminToken` | admin | `{ok, data:{...như getSaoLuu}, msg}` |
 | `getThongBao` | — | công khai | `{ok, bat, noi_dung}` |

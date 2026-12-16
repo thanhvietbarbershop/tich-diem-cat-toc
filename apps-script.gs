@@ -112,6 +112,7 @@ function doPost(e) {
       case 'taoVoucher':      kq = taoVoucher_(body); break;    // chỉ admin
       case 'dungVoucher':     kq = dungVoucher_(body); break;   // chỉ admin
       case 'huyVoucher':      kq = huyVoucher_(body); break;    // chỉ admin
+      case 'xoaKhach':        kq = xoaKhach_(body); break;      // chỉ admin — xoá hẳn 1 khách
       case 'getSaoLuu':       kq = getSaoLuu_(body); break;     // chỉ admin
       case 'saoLuuNgay':      kq = saoLuuNgay_(body); break;    // chỉ admin
       default:                kq = { ok: false, msg: 'Action không hợp lệ: ' + action };
@@ -1186,6 +1187,58 @@ function huyVoucher_(body) {
 
   sheet_(TAB_VOUCHER).getRange(v._row, cot_(TAB_VOUCHER, 'trang_thai')).setValue('huy');
   return { ok: true, msg: 'Đã huỷ voucher ' + ma + '.' };
+}
+
+/* =========================================================
+   9b. XOÁ KHÁCH
+   Xoá hẳn một khách khỏi users + pending + transactions +
+   vouchers + doi_thuong. Không hoàn lại được.
+   body = { adminToken, sdt }
+   ========================================================= */
+function xoaDongTheoSDT_(name, sdt) {
+  const sh = sheet_(name);
+  const last = sh.getLastRow();
+  if (last < 2) return 0;
+
+  const col = cot_(name, 'sdt');
+  if (!col) return 0;
+  const values = sh.getRange(2, col, last - 1, 1).getValues();
+  let daXoa = 0;
+
+  // Xoá từ dưới lên để chỉ số dòng phía trên không lệch
+  for (let i = values.length - 1; i >= 0; i--) {
+    if (sdtCuaO_(values[i][0]) === sdt) {
+      sh.deleteRow(i + 2);
+      daXoa++;
+    }
+  }
+  return daXoa;
+}
+
+function xoaKhach_(body) {
+  const kiemTra = kiemTraAdmin_(body);
+  if (kiemTra) return kiemTra;
+
+  const sdt = String(body.sdt || '').replace(/\D/g, '');
+  if (!/^0\d{9}$/.test(sdt)) return { ok: false, msg: 'Số điện thoại không hợp lệ.' };
+
+  const u = docBang_(TAB_USERS).filter(function (r) { return sdtCuaO_(r.sdt) === sdt; })[0];
+  if (!u) return { ok: false, msg: 'Không tìm thấy khách với SĐT này.' };
+
+  const soLuong = {
+    users: xoaDongTheoSDT_(TAB_USERS, sdt),
+    pending: xoaDongTheoSDT_(TAB_PENDING, sdt),
+    transactions: xoaDongTheoSDT_(TAB_TX, sdt),
+    vouchers: xoaDongTheoSDT_(TAB_VOUCHER, sdt),
+    doi_thuong: xoaDongTheoSDT_(TAB_DOI, sdt),
+  };
+
+  return {
+    ok: true,
+    data: soLuong,
+    msg: 'Đã xoá ' + String(u.ten || 'khách') + ' · ' + soLuong.transactions + ' lần cắt, '
+      + soLuong.vouchers + ' voucher, ' + soLuong.pending + ' yêu cầu chờ.',
+  };
 }
 
 /* =========================================================

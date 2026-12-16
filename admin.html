@@ -89,6 +89,15 @@
     border-radius:10px;cursor:pointer;transition:background .12s;white-space:nowrap;
   }
   .btn-mini:active{background:var(--card2)}
+  .btn-mini.nguy-hiem{color:#e2605a;border-color:rgba(226,96,90,.45);background:rgba(226,96,90,.07)}
+  .btn-mini.nguy-hiem:active{background:rgba(226,96,90,.16)}
+  .row-xoa{
+    background:transparent;border:1px solid rgba(226,96,90,.35);color:#e2605a;
+    font-family:inherit;font-size:10.5px;font-weight:800;padding:4px 8px;
+    border-radius:8px;cursor:pointer;white-space:nowrap;
+  }
+  .row-xoa:active{background:rgba(226,96,90,.16)}
+  .row-act{text-align:right;width:52px}
 
   /* ---------- thẻ ---------- */
   .card{
@@ -805,10 +814,10 @@
       <div class="scroll" style="max-height:460px">
         <table class="tbl">
           <thead><tr>
-            <th class="stt-h">STT</th><th>Tên</th><th>SĐT</th><th class="num">Điểm</th>
+            <th class="stt-h">STT</th><th>Tên</th><th>SĐT</th><th class="num">Điểm</th><th class="row-act">Xoá</th>
           </tr></thead>
           <tbody id="users-body">
-            <tr><td colspan="4" class="empty">Chưa có khách nào.</td></tr>
+            <tr><td colspan="5" class="empty">Chưa có khách nào.</td></tr>
           </tbody>
         </table>
       </div>
@@ -1044,7 +1053,10 @@
         <h3 id="khm-ten">—</h3>
         <p class="sdt" id="khm-sdt">—</p>
       </div>
-      <button type="button" class="btn-mini" id="khm-dong">Đóng</button>
+      <div style="display:flex;gap:6px;flex:0 0 auto">
+        <button type="button" class="btn-mini nguy-hiem" id="khm-xoa">Xoá khách</button>
+        <button type="button" class="btn-mini" id="khm-dong">Đóng</button>
+      </div>
     </div>
     <div class="khm-grid">
       <div><span>Điểm hiện có</span><b id="khm-diem">0</b></div>
@@ -2071,9 +2083,9 @@ function veKhach() {
   const uuBat = uuDaiDangApDung();
 
   if (!tong) {
-    body.innerHTML = '<tr><td colspan="4" class="empty">Chưa có khách nào.</td></tr>';
+    body.innerHTML = '<tr><td colspan="5" class="empty">Chưa có khách nào.</td></tr>';
   } else if (!ds.length) {
-    body.innerHTML = '<tr><td colspan="4" class="empty">Không tìm thấy khách phù hợp.</td></tr>';
+    body.innerHTML = '<tr><td colspan="5" class="empty">Không tìm thấy khách phù hợp.</td></tr>';
   } else {
     // Huy hiệu vàng / bạc / đồng chỉ khi đang xem toàn bộ, xếp theo điểm
     const bangXepHang = xepKhach === 'diem-desc' && locKhach === 'tat-ca' && !tuKhoaKhach.trim();
@@ -2089,6 +2101,7 @@ function veKhach() {
           </td>
           <td class="sdt">${esc(dinhDangSDT(k.sdt))}</td>
           <td class="num">${esc(k.diem)}</td>
+          <td class="row-act"><button type="button" class="row-xoa" data-xoa="${esc(k.sdt)}" title="Xoá khách này">Xoá</button></td>
         </tr>`;
     }).join('');
   }
@@ -2108,9 +2121,47 @@ function veKhach() {
   veChamSoc();
 }
 
+/* ---------- xoá khách ---------- */
+async function xoaKhachAdmin(sdt) {
+  const k = dsKhach.find((x) => x.sdt === sdt);
+  if (!k) return;
+
+  const hoi = 'Xoá khách "' + k.ten + '" (' + dinhDangSDT(k.sdt) + ')?\n\n'
+    + 'Toàn bộ điểm, lịch sử cắt, voucher và yêu cầu đổi ưu đãi của khách sẽ bị xoá vĩnh viễn. Không hoàn lại được.';
+  if (!confirm(hoi)) return;
+
+  try {
+    const kq = await goiAPI('xoaKhach', { adminToken: mkAdmin, sdt });
+    toast(kq.msg || (kq.ok ? 'Đã xoá khách' : 'Không xoá được'), kq.ok ? 'ok' : 'bad');
+    if (!kq.ok) return;
+
+    dongKhach();
+    chuoiCache.users = chuoiCache.tx = chuoiCache.voucher = chuoiCache.pending = '';
+    dsKhach = dsKhach.filter((x) => x.sdt !== sdt);
+    dsGiaoDich = dsGiaoDich.filter((t) => String(t[0] == null ? '' : t[0]).replace(/\D/g, '') !== sdt);
+    dsVoucher = dsVoucher.filter((v) => String(v.sdt == null ? '' : v.sdt).replace(/\D/g, '') !== sdt);
+    veKhach();
+    veVoucherAdmin();
+    await taiUsers();
+    await taiGiaoDich();
+    if (tabHienTai === 'thanhvien') await taiVouchers();
+  } catch (err) {
+    toast(err.message, 'bad');
+  }
+}
+
 $('users-body').addEventListener('click', (ev) => {
+  const nutXoa = ev.target.closest('[data-xoa]');
+  if (nutXoa) {
+    ev.stopPropagation();
+    xoaKhachAdmin(nutXoa.dataset.xoa);
+    return;
+  }
   const tr = ev.target.closest('tr[data-sdt]');
   if (tr) moKhach(tr.dataset.sdt);
+});
+$('khm-xoa').addEventListener('click', () => {
+  if (khachDangXem) xoaKhachAdmin(khachDangXem);
 });
 $('khm-dong').addEventListener('click', dongKhach);
 $('kh-modal').addEventListener('click', (ev) => {

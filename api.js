@@ -627,6 +627,36 @@ async function goiAPIDemo(action, data = {}) {
       return { ok: true, msg: 'Đã huỷ voucher ' + ma + '.' };
     }
 
+    case 'xoaKhach': {
+      if (data.adminToken !== DEMO_ADMIN) return saiAdmin();
+      const sdt = String(data.sdt || '').replace(/\D/g, '');
+      if (!/^0\d{9}$/.test(sdt)) return { ok: false, msg: 'Số điện thoại không hợp lệ.' };
+      const u = db.users.find((x) => x.sdt === sdt);
+      if (!u) return { ok: false, msg: 'Không tìm thấy khách với SĐT này.' };
+
+      const dem = (ds) => {
+        const truoc = ds.length;
+        for (let i = ds.length - 1; i >= 0; i--) {
+          if (String(ds[i].sdt || '').replace(/\D/g, '') === sdt) ds.splice(i, 1);
+        }
+        return truoc - ds.length;
+      };
+      const soLuong = {
+        users: dem(db.users),
+        pending: dem(db.pending),
+        transactions: dem(db.tx),
+        vouchers: dem(db.vouchers),
+        doi_thuong: dem(db.doi),
+      };
+      demoSave(db);
+      return {
+        ok: true,
+        data: soLuong,
+        msg: 'Đã xoá ' + String(u.ten || 'khách') + ' · ' + soLuong.transactions + ' lần cắt, '
+          + soLuong.vouchers + ' voucher, ' + soLuong.pending + ' yêu cầu chờ.',
+      };
+    }
+
     /* ---------- sao lưu Google Sheets ---------- */
 
     case 'getSaoLuu': {
