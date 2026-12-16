@@ -76,7 +76,7 @@
   }
   .card + .card{margin-top:14px}
 
-  /* ---------- ba tab: Hôm nay / Ưu đãi / Khách ---------- */
+  /* ---------- bốn tab: Hôm nay / Thông báo / Ưu đãi / Khách ---------- */
   .tabs{
     position:sticky;top:0;z-index:6;
     display:flex;gap:6px;padding:7px;margin-bottom:14px;
@@ -111,9 +111,15 @@
   .card.tab-pane.on + .card.tab-pane.on{margin-top:14px}
   .card.tab-pane.on{display:block}
 
-  @media (max-width:400px){
-    .tabs .tab{font-size:12.5px;padding:10px 4px;gap:4px}
-    .tabs .tab svg{width:14px;height:14px}
+  /* Máy hẹp: bỏ icon, chữ to hơn một chút — 4 tab vẫn đủ chỗ, không cắt chữ */
+  @media (max-width:430px){
+    .tabs{gap:3px;padding:6px}
+    .tabs .tab{font-size:12px;padding:11px 2px;gap:4px;letter-spacing:0}
+    .tabs .tab svg{display:none}
+    .tabs .tab .tnum{font-size:10px;padding:2px 4px}
+  }
+  @media (max-width:340px){
+    .tabs .tab{font-size:11px;padding:10px 1px}
   }
   .card::before{
     content:"";position:absolute;left:18px;right:18px;top:0;height:1px;
@@ -357,6 +363,13 @@
         Hôm nay
         <span class="tnum hidden" id="tab-count-homnay">0</span>
       </button>
+      <button type="button" class="tab" data-pane="thongbao">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 11v2a1.5 1.5 0 0 0 1.5 1.5H7l7 4V5.5l-7 4H4.5A1.5 1.5 0 0 0 3 11z"/>
+          <path d="M17.5 8.5a4.5 4.5 0 0 1 0 7"/>
+        </svg>
+        Thông báo
+      </button>
       <button type="button" class="tab" data-pane="uudai">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
           <rect x="3" y="8.5" width="18" height="12" rx="2"/><path d="M3 13h18M12 8.5V21"/>
@@ -374,7 +387,7 @@
     </div>
 
     <!-- 0. Thông báo trên web -->
-    <div class="card tab-pane" data-pane="uudai">
+    <div class="card tab-pane" data-pane="thongbao">
       <div class="card-head">
         <h2>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
@@ -611,7 +624,7 @@ let wakeLock = null;
 
 /* ---------- ba tab: Hôm nay / Ưu đãi / Khách ---------- */
 function chonTab(ten) {
-  const hopLe = ['homnay', 'uudai', 'khach'].indexOf(ten) >= 0 ? ten : 'homnay';
+  const hopLe = ['homnay', 'thongbao', 'uudai', 'khach'].indexOf(ten) >= 0 ? ten : 'homnay';
 
   document.querySelectorAll('#tabs .tab').forEach((b) => {
     b.classList.toggle('on', b.dataset.pane === hopLe);
@@ -749,17 +762,19 @@ async function taiThongBao() {
     if (!kq.ok) return;
     $('tb-noi-dung').value = kq.noi_dung || '';
     $('tb-bat').checked = !!kq.bat;
-    capNhatBadgeTB(!!kq.bat);
+    capNhatBadgeTB(!!kq.bat, !!String(kq.noi_dung || '').trim());
   } catch (err) { /* im lặng, để chu kỳ sau thử lại */ }
 }
 
-function capNhatBadgeTB(bat) {
+function capNhatBadgeTB(bat, coNoiDung) {
   const b = $('tb-badge');
-  b.textContent = bat ? 'Đang hiện' : 'Tắt';
-  b.className = 'badge' + (bat ? '' : ' zero');
+  const trong = coNoiDung === undefined ? !$('tb-noi-dung').value.trim() : !coNoiDung;
+  b.textContent = trong ? 'Chưa có' : (bat ? 'Đang hiện' : 'Tắt');
+  b.className = 'badge' + (trong ? ' zero' : (bat ? '' : ' cho'));
 }
 
 $('tb-bat').addEventListener('change', () => capNhatBadgeTB($('tb-bat').checked));
+$('tb-noi-dung').addEventListener('input', () => capNhatBadgeTB($('tb-bat').checked));
 
 $('btn-luu-tb').addEventListener('click', async () => {
   const nut = $('btn-luu-tb');
@@ -797,12 +812,13 @@ async function taiUuDai() {
     $('ud-tu').value = kq.tu || '';
     $('ud-den').value = kq.den || '';
     $('ud-bat').checked = !!kq.bat;
-    capNhatBadgeUD(!!kq.bat, kq.tu, kq.den);
+    capNhatBadgeUD(!!kq.bat, kq.tu, kq.den, (kq.ds || []).length > 0);
   } catch (err) { /* im lặng, chu kỳ sau thử lại */ }
 }
 
-// Nhãn trạng thái: chưa tới ngày / đang chạy / đã hết hạn / tắt
-function trangThaiUD(bat, tu, den) {
+// Nhãn trạng thái: chưa có mốc / chưa tới ngày / đang chạy / đã hết hạn / tắt
+function trangThaiUD(bat, tu, den, coMoc) {
+  if (!coMoc) return { chu: 'Chưa có', lop: ' zero' };
   if (!bat) return { chu: 'Tắt', lop: ' zero' };
   const homNay = homNayStr();
   if (tu && homNay < tu) return { chu: 'Sắp chạy', lop: ' cho' };
@@ -810,11 +826,17 @@ function trangThaiUD(bat, tu, den) {
   return { chu: 'Đang chạy', lop: '' };
 }
 
-function capNhatBadgeUD(bat, tu, den) {
+function capNhatBadgeUD(bat, tu, den, coMoc) {
   const b = $('ud-badge');
-  const tt = trangThaiUD(bat, tu, den);
+  const tt = trangThaiUD(bat, tu, den, coMoc);
   b.textContent = tt.chu;
   b.className = 'badge' + tt.lop;
+}
+
+// Đọc thẳng từ form — dùng cho mọi thay đổi tại chỗ (gõ mốc, đổi ngày, gạt công tắc)
+function capNhatBadgeUDTheoForm() {
+  const coMoc = $('ud-ds').value.split('\n').some((d) => d.trim());
+  capNhatBadgeUD($('ud-bat').checked, $('ud-tu').value, $('ud-den').value, coMoc);
 }
 
 // 'yyyy-MM-dd' theo giờ máy — cùng chuẩn với backend
@@ -846,11 +868,14 @@ function capNhatHintNgay() {
   }
 }
 
-$('ud-tu').addEventListener('change', capNhatHintNgay);
-$('ud-den').addEventListener('change', capNhatHintNgay);
+$('ud-tu').addEventListener('change', () => { capNhatHintNgay(); capNhatBadgeUDTheoForm(); });
+$('ud-den').addEventListener('change', () => { capNhatHintNgay(); capNhatBadgeUDTheoForm(); });
+$('ud-tu').addEventListener('input', capNhatBadgeUDTheoForm);
+$('ud-den').addEventListener('input', capNhatBadgeUDTheoForm);
+$('ud-ds').addEventListener('input', capNhatBadgeUDTheoForm);
 
 $('ud-bat').addEventListener('change', () => {
-  capNhatBadgeUD($('ud-bat').checked, $('ud-tu').value, $('ud-den').value);
+  capNhatBadgeUDTheoForm();
 });
 
 $('btn-luu-ud').addEventListener('click', async () => {
@@ -884,7 +909,7 @@ $('btn-luu-ud').addEventListener('click', async () => {
   try {
     const kq = await goiAPI('luuUuDai', { adminToken: mkAdmin, bat, ds, tu, den });
     toast(kq.msg || (kq.ok ? 'Đã lưu' : 'Không lưu được'), kq.ok ? 'ok' : 'bad');
-    if (kq.ok) capNhatBadgeUD(bat, tu, den);
+    if (kq.ok) capNhatBadgeUDTheoForm();
   } catch (err) {
     toast(err.message, 'bad');
   } finally {

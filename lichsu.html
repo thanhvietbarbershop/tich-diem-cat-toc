@@ -473,6 +473,7 @@
       </h2>
       <p class="sub" id="uu-mo-ta" style="margin-bottom:0">Tích đủ điểm ở mốc là nhận. Mỗi mốc nhận 1 lần, điểm không bị trừ.</p>
       <div class="uu" id="uu-list"></div>
+      <p class="empty hidden" id="uu-empty">Hiện chưa có ưu đãi nào.</p>
       <p class="uu-ghi-chu hidden" id="uu-ghi-chu"></p>
       <p class="uu-msg" id="uu-msg"></p>
     </div>
@@ -729,11 +730,21 @@ function veUuDai() {
   const dsMoc = (uuDaiCua && uuDaiCua.ds) || [];
   const toi = uuDaiCua && uuDaiCua.cua_toi;
 
-  if (!uuDaiCua || !uuDaiCua.bat || !dsMoc.length || !toi) {
+  if (!toi) {
     card.classList.add('hidden');
     return;
   }
   card.classList.remove('hidden');
+
+  // tiệm chưa bật ưu đãi hoặc chưa nhập mốc -> hiện "chưa có", không giấu thẻ
+  if (!uuDaiCua.bat || !dsMoc.length) {
+    $('uu-mo-ta').textContent = 'Tiệm chưa mở ưu đãi nào. Cứ tích điểm, có ưu đãi là hiện ở đây.';
+    $('uu-list').innerHTML = '';
+    $('uu-empty').classList.remove('hidden');
+    $('uu-ghi-chu').classList.add('hidden');
+    return;
+  }
+  $('uu-empty').classList.add('hidden');
 
   const dangChay = !!uuDaiCua.dang_ap_dung;
   const tu = uuDaiCua.tu || '';

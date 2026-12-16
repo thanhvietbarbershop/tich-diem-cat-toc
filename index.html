@@ -157,6 +157,15 @@
     border:1px solid var(--line2);border-radius:12px}
   .promo-list.big li::before{left:13px;top:16px}
 
+  /* hai khối tách riêng: thông báo và ưu đãi */
+  .promo-nhom + .promo-nhom{margin-top:14px;padding-top:14px;border-top:1px dashed rgba(226,180,85,.26)}
+  .promo-nhom > b{
+    display:block;margin-bottom:9px;
+    font-size:10.5px;font-weight:900;letter-spacing:.13em;text-transform:uppercase;color:var(--gold);
+  }
+  .promo-nhom .promo-list li b{color:var(--gold);font-weight:800}
+  .promo-note{margin:10px 0 0;font-size:11.5px;line-height:1.5;color:var(--muted)}
+
   /* ---------- trang chính: 3 lựa chọn ---------- */
   .acts{display:flex;flex-direction:column;gap:11px}
   .act{
@@ -371,16 +380,29 @@
 
   <!-- ============ 0. TRANG CHÍNH (mở web không có token) ============ -->
   <div id="view-home">
-    <!-- thông báo ưu đãi -->
-    <div id="promo-strip" class="promo hidden">
+    <!-- thông báo từ tiệm -->
+    <div id="tb-strip" class="promo hidden">
       <div class="promo-head">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
           <path d="M3 11v2a1.5 1.5 0 0 0 1.5 1.5H7l7 4V5.5l-7 4H4.5A1.5 1.5 0 0 0 3 11z"/>
           <path d="M17.5 8.5a4.5 4.5 0 0 1 0 7"/>
         </svg>
+        <b>Thông báo từ tiệm</b>
+      </div>
+      <ul class="promo-list" id="tb-strip-list"></ul>
+    </div>
+
+    <!-- ưu đãi đang áp dụng -->
+    <div id="ud-strip" class="promo hidden">
+      <div class="promo-head">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="8.5" width="18" height="12" rx="2"/>
+          <path d="M3 13h18M12 8.5V21"/>
+          <path d="M12 8.5C12 5.5 10.4 4 8.6 4a2.6 2.6 0 0 0 0 4.5H12zM12 8.5C12 5.5 13.6 4 15.4 4a2.6 2.6 0 0 1 0 4.5H12z"/>
+        </svg>
         <b>Ưu đãi tại tiệm</b>
       </div>
-      <ul class="promo-list" id="promo-strip-list"></ul>
+      <ul class="promo-list" id="ud-strip-list"></ul>
     </div>
 
     <div class="acts">
@@ -430,19 +452,39 @@
     </div>
   </div>
 
-  <!-- ============ 0b. THÔNG BÁO & ƯU ĐÃI ============ -->
-  <div id="view-thongbao" class="card hidden">
-    <h2>
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M3 11v2a1.5 1.5 0 0 0 1.5 1.5H7l7 4V5.5l-7 4H4.5A1.5 1.5 0 0 0 3 11z"/>
-        <path d="M17.5 8.5a4.5 4.5 0 0 1 0 7"/>
-      </svg>
-      Thông báo &amp; ưu đãi
-    </h2>
-    <p class="sub">Cập nhật mới nhất từ tiệm.</p>
+  <!-- ============ 0b. THÔNG BÁO & ƯU ĐÃI (hai khối riêng) ============ -->
+  <div id="view-thongbao" class="hidden">
+    <!-- khối 1: thông báo -->
+    <div class="card">
+      <h2>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 11v2a1.5 1.5 0 0 0 1.5 1.5H7l7 4V5.5l-7 4H4.5A1.5 1.5 0 0 0 3 11z"/>
+          <path d="M17.5 8.5a4.5 4.5 0 0 1 0 7"/>
+        </svg>
+        Thông báo
+      </h2>
+      <p class="sub">Cập nhật mới nhất từ tiệm.</p>
 
-    <ul class="promo-list big" id="tb-full-list"></ul>
-    <p class="empty hidden" id="tb-empty">Hiện chưa có thông báo nào.</p>
+      <ul class="promo-list big" id="tb-full-list"></ul>
+      <p class="empty hidden" id="tb-empty">Hiện chưa có thông báo nào.</p>
+    </div>
+
+    <!-- khối 2: ưu đãi -->
+    <div class="card">
+      <h2>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="8.5" width="18" height="12" rx="2"/>
+          <path d="M3 13h18M12 8.5V21"/>
+          <path d="M12 8.5C12 5.5 10.4 4 8.6 4a2.6 2.6 0 0 0 0 4.5H12zM12 8.5C12 5.5 13.6 4 15.4 4a2.6 2.6 0 0 1 0 4.5H12z"/>
+        </svg>
+        Ưu đãi
+      </h2>
+      <p class="sub">Tích đủ điểm ở mốc là nhận được.</p>
+
+      <ul class="promo-list big" id="ud-full-list"></ul>
+      <p class="empty hidden" id="ud-empty">Hiện chưa có ưu đãi nào.</p>
+      <p class="promo-note hidden" id="ud-note"></p>
+    </div>
 
     <button class="ghost" id="btn-tb-back">← Về trang chính</button>
   </div>
@@ -620,10 +662,19 @@
       </span>
       <div>
         <b id="pm-title">Thông báo từ Thành Việt Barbershop</b>
-        <small>Ưu đãi đang áp dụng</small>
+        <small>Thông báo &amp; ưu đãi mới nhất</small>
       </div>
     </div>
-    <ul class="promo-list big" id="pm-list"></ul>
+
+    <div class="promo-nhom hidden" id="pm-nhom-tb">
+      <b>Thông báo</b>
+      <ul class="promo-list big" id="pm-list"></ul>
+    </div>
+
+    <div class="promo-nhom hidden" id="pm-nhom-ud">
+      <b>Ưu đãi</b>
+      <ul class="promo-list big" id="pm-ud-list"></ul>
+    </div>
     <button type="button" id="pm-dong">Đã hiểu, đóng thông báo</button>
     <p class="modal-note">Bấm đóng để tắt cửa sổ này. Thông báo vẫn nằm trên trang.</p>
   </div>
@@ -649,6 +700,7 @@ let scanner = null;      // instance html5-qrcode
 let sdtVuaGui = '';      // SĐT vừa gửi, dùng cho nút xem lịch sử
 let sdtDangKiemTra = ''; // SĐT ở màn kiểm tra điểm
 let dongThongBao = [];   // các dòng thông báo đang bật
+let dsUuDai = [];        // các mốc ưu đãi đang bật
 let coToken = false;     // khách vào bằng link QR (?token=) -> không bật cửa sổ
 
 function showView(id) {
@@ -736,38 +788,75 @@ function moNhapTay(msg) {
     (msg.indexOf('Không thấy') === 0 ? '#a99a86' : '#e2605a') + '">' + esc(msg) + '</span>';
 }
 
-/* ---------- thông báo ưu đãi ---------- */
+/* ---------- thông báo và ưu đãi: hai nguồn riêng ---------- */
+function docMocUuDai(ds) {
+  return (ds || [])
+    .map((x) => ({ moc: parseInt(x && x.moc, 10) || 0, ten: String((x && x.ten) || '').trim() }))
+    .filter((x) => x.moc > 0 && x.ten)
+    .sort((a, b) => a.moc - b.moc);
+}
+
+// Vẽ một danh sách; rong = id dòng "chưa có" (tuỳ chọn)
+function veDS(id, dong, rong) {
+  const ul = $(id);
+  ul.innerHTML = dong.map((s) => '<li>' + s + '</li>').join('');
+  ul.classList.toggle('hidden', !dong.length);
+  if (rong) $(rong).classList.toggle('hidden', !!dong.length);
+}
+
+const dongUuDaiHTML = (ds) => ds.map((x) => 'Từ <b>' + esc(x.moc) + ' điểm</b> — ' + esc(x.ten));
+
 async function taiThongBao() {
-  try {
-    const kq = await goiAPI('getThongBao');
-    if (!kq.ok) return;
-    dongThongBao = String(kq.noi_dung || '')
-      .split('\n')
-      .map((s) => s.trim())
-      .filter(Boolean);
+  // hai khối độc lập: một khối lỗi mạng thì khối kia vẫn hiện
+  const [tb, ud] = await Promise.allSettled([goiAPI('getThongBao'), goiAPI('getUuDai')]);
+  const lay = (x) => (x.status === 'fulfilled' && x.value && x.value.ok ? x.value : null);
+  const rTB = lay(tb);
+  const rUD = lay(ud);
 
-    const hien = !!kq.bat && dongThongBao.length > 0;
-    const strip = $('promo-strip');
-    strip.classList.toggle('hidden', !hien);
-    $('promo-strip-list').innerHTML = hien
-      ? dongThongBao.slice(0, 4).map((s) => '<li>' + esc(s) + '</li>').join('')
-      : '';
+  // thông báo = chữ tự do, mỗi dòng một ý
+  dongThongBao = rTB && rTB.bat
+    ? String(rTB.noi_dung || '').split('\n').map((s) => s.trim()).filter(Boolean)
+    : [];
 
-    $('tb-full-list').innerHTML = dongThongBao.length
-      ? dongThongBao.map((s) => '<li>' + esc(s) + '</li>').join('')
-      : '';
-    $('tb-full-list').classList.toggle('hidden', !dongThongBao.length);
-    $('tb-empty').classList.toggle('hidden', !!dongThongBao.length);
+  // ưu đãi = các mốc điểm "moc|tên"
+  dsUuDai = rUD && rUD.bat ? docMocUuDai(rUD.ds) : [];
 
-    // ép xem: cửa sổ bật ngay khi vào web, phải bấm đóng mới tắt.
-    // Khách quét mã tại quầy (?token=) thì không chặn form.
-    if (hien && !coToken) moThongBao();
-  } catch (err) { /* mất mạng: không hiện thông báo, không chặn khách */ }
+  const dongTB = dongThongBao.map((s) => esc(s));
+  const dongUD = dongUuDaiHTML(dsUuDai);
+
+  // thanh gọn ở trang chính
+  veDS('tb-strip-list', dongTB.slice(0, 4));
+  $('tb-strip').classList.toggle('hidden', !dongTB.length);
+  veDS('ud-strip-list', dongUD.slice(0, 4));
+  $('ud-strip').classList.toggle('hidden', !dongUD.length);
+
+  // trang thông báo đầy đủ — khối nào trống thì hiện "chưa có"
+  veDS('tb-full-list', dongTB, 'tb-empty');
+  veDS('ud-full-list', dongUD, 'ud-empty');
+
+  // dòng phụ ghi khoảng áp dụng của ưu đãi
+  let chuThich = '';
+  if (rUD && rUD.bat && dsUuDai.length) {
+    if (!rUD.dang_ap_dung && rUD.tu && homNayStr() < rUD.tu) {
+      chuThich = 'Ưu đãi bắt đầu từ ' + ngayVN(rUD.tu) + '.';
+    } else if (rUD.dang_ap_dung && rUD.den) {
+      chuThich = 'Ưu đãi áp dụng đến ' + ngayVN(rUD.den) + '.';
+    }
+  }
+  $('ud-note').textContent = chuThich;
+  $('ud-note').classList.toggle('hidden', !chuThich);
+
+  // ép xem: cửa sổ bật ngay khi vào web, phải bấm đóng mới tắt.
+  // Khách quét mã tại quầy (?token=) thì không chặn form.
+  if ((dongTB.length || dongUD.length) && !coToken) moThongBao();
 }
 
 /* ---------- cửa sổ thông báo ---------- */
 function moThongBao() {
   $('pm-list').innerHTML = dongThongBao.map((s) => '<li>' + esc(s) + '</li>').join('');
+  $('pm-ud-list').innerHTML = dongUuDaiHTML(dsUuDai).map((s) => '<li>' + s + '</li>').join('');
+  $('pm-nhom-tb').classList.toggle('hidden', !dongThongBao.length);
+  $('pm-nhom-ud').classList.toggle('hidden', !dsUuDai.length);
   $('promo-modal').classList.remove('hidden');
   document.body.style.overflow = 'hidden';   // khóa cuộn phía sau
   setTimeout(() => $('pm-dong').focus(), 80);
