@@ -297,7 +297,7 @@ Khoá đang dùng: `thong_bao_bat`, `thong_bao_noi_dung`, `uu_dai_bat`, `uu_dai_
 - File sao lưu nằm cùng thư mục Drive với Sheet gốc, tên `SAO_LUU_TichDiem_yyyy-MM-dd_HHmmss`, giữ 30 bản gần nhất — bản cũ hơn tự xoá.
 - Trigger `saoLuuTuDong` chạy mỗi ngày lúc 2h sáng giờ VN, do `caiTriggerSaoLuu_()` trong `setupSheets()` tạo (xoá trigger cũ trước khi tạo bản mới).
 - Admin xem trạng thái + bấm **Sao lưu ngay** ở tab **Sao lưu**.
-- Xuất `.xlsx` về máy Windows: action `xuatXlsx` trả file Excel dạng base64; script `D:\backupdulieuthanhvietbarbershop\backup-xlsx.ps1` gọi action này rồi ghi ra `ThanhVietBarbershop_yyyy-MM-dd.xlsx` (giữ 60 ngày, log `backup-log.txt`). Task Scheduler `ThanhVietBarbershop_BackupXLSX` chạy 02:00 mỗi ngày (cài bằng `cai-task.ps1`). Cần deploy `apps-script.gs` bản có `xuatXlsx` thì script mới chạy được.
+- Xuất `.xlsx` về máy Windows: action `xuatXlsx` trả file Excel dạng base64; script `D:\backupdulieuthanhvietbarbershop\backup-xlsx.ps1` gọi action này rồi ghi ra `ThanhVietBarbershop_yyyy-MM-dd.xlsx` (giữ 60 ngày, log `backup-log.txt`). Chưa deploy `xuatXlsx` thì script tự lùi về đọc các action sẵn có (`getUsers`, `getTransactions`, `getVouchers`, `getPending`, `getDoiThuong`, `getThongBao`, `getUuDai`, `getTuDong`) và tự dựng `.xlsx` 6 sheet. Task Scheduler `ThanhVietBarbershop_BackupXLSX` chạy 02:00 mỗi ngày (cài bằng `cai-task.ps1`).
 
 ---
 
