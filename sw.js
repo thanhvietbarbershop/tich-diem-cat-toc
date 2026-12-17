@@ -5,7 +5,7 @@
    - File tĩnh: stale-while-revalidate
    - Bỏ qua request khác origin (Apps Script) và non-GET
    ========================================================= */
-const VERSION = 'toc-v1';
+const VERSION = 'toc-v2';
 const SHELL = [
   './',
   './index.html',

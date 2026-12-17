@@ -84,12 +84,14 @@ function demoDB() {
       uu_dai_den: '',
       uu_dai_ds: '10|Cắt tóc miễn phí 1 lần\n20|Giảm 30% dịch vụ uốn tóc',
       tu_dong_xac_nhan: '0',
+      top_thang_bat: '1',
     };
   }
   // dữ liệu demo tạo từ bản cũ chưa có 2 khoá ngày
   if (db.config.uu_dai_tu === undefined) db.config.uu_dai_tu = '';
   if (db.config.uu_dai_den === undefined) db.config.uu_dai_den = '';
   if (db.config.tu_dong_xac_nhan === undefined) db.config.tu_dong_xac_nhan = '0';
+  if (db.config.top_thang_bat === undefined) db.config.top_thang_bat = '1';
 
   // Khách cũ chưa có mã thành viên thì sinh bù, khớp backend layMaKhach_
   let doiMa = false;
@@ -338,6 +340,8 @@ async function goiAPIDemo(action, data = {}) {
 
     case 'getTopThang': {
       const thang = today.slice(0, 7);
+      const bat = String(db.config.top_thang_bat || '1') !== '0';
+      if (!bat) return { ok: true, bat: false, thang, tong_luot: 0, ds: [] };
       const map = {};
       let tongThang = 0;
       db.tx.forEach((t) => {
@@ -359,7 +363,21 @@ async function goiAPIDemo(action, data = {}) {
         .sort((a, b) => b.luot - a.luot || a.ten.localeCompare(b.ten, 'vi'))
         .slice(0, 10)
         .map((x, i) => ({ hang: i + 1, ten: x.ten, sdt_an: x.sdt_an, luot: x.luot }));
-      return { ok: true, thang, tong_luot: tongThang, ds };
+      return { ok: true, bat: true, thang, tong_luot: tongThang, ds };
+    }
+
+    case 'luuTopThang': {
+      if (data.adminToken !== DEMO_ADMIN) return saiAdmin();
+      const bat = data.bat ? '1' : '0';
+      db.config.top_thang_bat = bat;
+      demoSave(db);
+      return {
+        ok: true,
+        bat: bat === '1',
+        msg: bat === '1'
+          ? 'Đã bật hiển thị Top tháng trên trang khách.'
+          : 'Đã ẩn Top tháng trên trang khách.',
+      };
     }
 
     case 'getQRHomNay': {
@@ -654,6 +672,54 @@ async function goiAPIDemo(action, data = {}) {
         data: soLuong,
         msg: 'Đã xoá ' + String(u.ten || 'khách') + ' · ' + soLuong.transactions + ' lần cắt, '
           + soLuong.vouchers + ' voucher, ' + soLuong.pending + ' yêu cầu chờ.',
+      };
+    }
+
+    case 'suaKhach': {
+      if (data.adminToken !== DEMO_ADMIN) return saiAdmin();
+      const sdtCu = String(data.sdt || '').replace(/\D/g, '');
+      if (!/^0\d{9}$/.test(sdtCu)) return { ok: false, msg: 'Số điện thoại cũ không hợp lệ.' };
+      const u = db.users.find((x) => x.sdt === sdtCu);
+      if (!u) return { ok: false, msg: 'Không tìm thấy khách với SĐT này.' };
+
+      const tenMoi = String(data.ten === undefined || data.ten === null ? u.ten : data.ten).trim();
+      if (!tenMoi) return { ok: false, msg: 'Tên khách không được để trống.' };
+      if (tenMoi.length > 60) return { ok: false, msg: 'Tên khách quá dài (tối đa 60 ký tự).' };
+
+      const sdtMoi = data.sdtMoi === undefined || data.sdtMoi === null
+        ? sdtCu
+        : String(data.sdtMoi).replace(/\D/g, '');
+      if (!/^0\d{9}$/.test(sdtMoi)) return { ok: false, msg: 'Số điện thoại mới không hợp lệ (10 số, bắt đầu bằng 0).' };
+      if (sdtMoi !== sdtCu && db.users.some((x) => x.sdt === sdtMoi)) {
+        return { ok: false, msg: 'SĐT ' + sdtMoi + ' đã thuộc khách khác.' };
+      }
+      if (tenMoi === String(u.ten || '').trim() && sdtMoi === sdtCu) {
+        return { ok: false, msg: 'Không có gì thay đổi.' };
+      }
+
+      const sua = (ds) => {
+        let n = 0;
+        ds.forEach((row) => {
+          if (String(row.sdt || '').replace(/\D/g, '') !== sdtCu) return;
+          row.sdt = sdtMoi;
+          if (row.ten !== undefined) row.ten = tenMoi;
+          n++;
+        });
+        return n;
+      };
+      const soDong = {
+        users: sua(db.users),
+        pending: sua(db.pending),
+        transactions: sua(db.tx),
+        vouchers: sua(db.vouchers),
+        doi_thuong: sua(db.doi),
+      };
+      demoSave(db);
+      return {
+        ok: true,
+        data: { sdt: sdtMoi, ten: tenMoi, soDong: soDong },
+        msg: 'Đã sửa khách: ' + tenMoi + ' · ' + sdtMoi
+          + ' (' + soDong.transactions + ' lần cắt, ' + soDong.vouchers + ' voucher).',
       };
     }
 

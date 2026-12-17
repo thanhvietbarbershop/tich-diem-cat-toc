@@ -97,7 +97,32 @@
     border-radius:8px;cursor:pointer;white-space:nowrap;
   }
   .row-xoa:active{background:rgba(226,96,90,.16)}
-  .row-act{text-align:right;width:52px}
+  .row-sua{
+    background:transparent;border:1px solid var(--line2);color:#d8b56a;
+    font-family:inherit;font-size:10.5px;font-weight:800;padding:4px 8px;
+    border-radius:8px;cursor:pointer;white-space:nowrap;margin-right:5px;
+  }
+  .row-sua:active{background:rgba(216,181,106,.14)}
+  .row-act{text-align:right;width:96px;white-space:nowrap}
+  .khm-edit{
+    margin-top:14px;padding:12px;border:1px solid var(--line2);
+    border-radius:13px;background:#161310;
+  }
+  .khm-edit label{display:block;margin-bottom:10px}
+  .khm-edit label span{
+    display:block;color:var(--muted);font-size:10px;font-weight:800;
+    text-transform:uppercase;letter-spacing:.04em;margin-bottom:5px;
+  }
+  .khm-edit input{
+    width:100%;box-sizing:border-box;background:#0f0d0b;color:#f2e6d2;
+    border:1px solid var(--line2);border-radius:10px;padding:10px 12px;
+    font-family:inherit;font-size:14px;font-weight:700;outline:none;
+  }
+  .khm-edit input:focus{border-color:var(--gold)}
+  .khm-edit-act{display:flex;justify-content:flex-end;gap:6px;margin-top:4px}
+  .btn-mini.luu{color:#1a140c;background:var(--gold);border-color:var(--gold)}
+  .btn-mini.luu:active{background:#e6c57c}
+  .btn-mini.dang-an{color:#e2605a;border-color:rgba(226,96,90,.45)}
 
   /* ---------- thẻ ---------- */
   .card{
@@ -850,8 +875,13 @@
       </div>
       <div class="care-sub" style="margin-top:4px">
         <h3>Top 5 khách cắt nhiều nhất tháng</h3>
+        <button type="button" class="btn-mini" id="btn-an-top5">Ẩn top</button>
       </div>
       <ol class="tk-top" id="tk-top"></ol>
+      <div class="care-sub" style="margin-top:14px">
+        <h3>Bảng Top trên trang khách</h3>
+        <button type="button" class="btn-mini" id="btn-top-khach">Đang hiện · bấm để ẩn</button>
+      </div>
     </div>
 
     <!-- 4c. Chăm sóc khách -->
@@ -1054,8 +1084,17 @@
         <p class="sdt" id="khm-sdt">—</p>
       </div>
       <div style="display:flex;gap:6px;flex:0 0 auto">
+        <button type="button" class="btn-mini" id="khm-sua">Sửa</button>
         <button type="button" class="btn-mini nguy-hiem" id="khm-xoa">Xoá khách</button>
         <button type="button" class="btn-mini" id="khm-dong">Đóng</button>
+      </div>
+    </div>
+    <div class="khm-edit hidden" id="khm-edit">
+      <label><span>Họ tên</span><input id="khm-edit-ten" type="text" maxlength="60" autocomplete="off" aria-label="Họ tên khách"></label>
+      <label><span>Số điện thoại</span><input id="khm-edit-sdt" type="text" inputmode="numeric" maxlength="10" autocomplete="off" aria-label="Số điện thoại khách"></label>
+      <div class="khm-edit-act">
+        <button type="button" class="btn-mini" id="khm-edit-huy">Huỷ</button>
+        <button type="button" class="btn-mini luu" id="khm-edit-luu">Lưu</button>
       </div>
     </div>
     <div class="khm-grid">
@@ -1096,6 +1135,7 @@ const $ = (id) => document.getElementById(id);
 const KEY_MK = 'admin_token';
 const KEY_BASE = 'admin_base_url';
 const KEY_TAB = 'admin_tab';
+const KEY_AN_TOP5 = 'admin_an_top5';
 const CHU_KY_REFRESH = 10000;   // 10 giây
 
 let mkAdmin = localStorage.getItem(KEY_MK) || '';
@@ -1128,6 +1168,8 @@ let udDs = [];             // [{moc, ten}] đã sort tăng dần
 // Tự động xác nhận + modal khách
 let tuDongBat = false;
 let khachDangXem = '';
+let anTop5 = localStorage.getItem(KEY_AN_TOP5) === '1';
+let topKhachBat = true;
 
 // Bộ lọc bảng khách
 let locKhach = 'tat-ca';
@@ -1196,6 +1238,8 @@ function vaoQuanTri() {
   chonTab(localStorage.getItem(KEY_TAB) || 'homnay', true);
 
   // Tạo QR trước rồi mới tải danh sách — tránh nhiều request cùng lúc lên Apps Script
+  veTop5();
+  taiTopKhachState();
   taiQRHomNay().then(() => taiTheoNhuCau(true));
   taiThongBao();
   taiUuDai();
@@ -2014,6 +2058,7 @@ function veChamSoc() {
 function moKhach(sdt) {
   const k = dsKhach.find((x) => x.sdt === sdt);
   if (!k) return;
+  $('khm-edit').classList.add('hidden');
   khachDangXem = sdt;
   const tx = dsGiaoDich
     .filter((t) => String(t[0] == null ? '' : t[0]).replace(/\D/g, '') === sdt)
@@ -2058,7 +2103,95 @@ function dongKhach() {
   if (!m || m.classList.contains('hidden')) return;
   m.classList.add('hidden');
   document.body.style.overflow = '';
+  $('khm-edit').classList.add('hidden');
   khachDangXem = '';
+}
+
+/* ---------- sửa tên / SĐT khách ---------- */
+function moFormSua() {
+  if (!khachDangXem) return;
+  const k = dsKhach.find((x) => x.sdt === khachDangXem);
+  if (!k) return;
+  $('khm-edit-ten').value = k.ten;
+  $('khm-edit-sdt').value = k.sdt;
+  $('khm-edit').classList.remove('hidden');
+  $('khm-edit-ten').focus();
+}
+
+function dongFormSua() {
+  $('khm-edit').classList.add('hidden');
+}
+
+async function luuSuaKhach() {
+  if (!khachDangXem) return;
+  const sdtCu = khachDangXem;
+  const ten = $('khm-edit-ten').value.trim();
+  const sdtMoi = $('khm-edit-sdt').value.replace(/\D/g, '');
+
+  if (!ten) { toast('Tên khách không được để trống.', 'bad'); return; }
+  if (ten.length > 60) { toast('Tên khách quá dài (tối đa 60 ký tự).', 'bad'); return; }
+  if (!/^0\d{9}$/.test(sdtMoi)) { toast('SĐT phải đủ 10 số và bắt đầu bằng 0.', 'bad'); return; }
+
+  const k = dsKhach.find((x) => x.sdt === sdtCu);
+  if (k && k.ten.trim() === ten && sdtCu === sdtMoi) { dongFormSua(); return; }
+
+  const nut = $('khm-edit-luu');
+  nut.disabled = true;
+  nut.textContent = 'Đang lưu…';
+  try {
+    const kq = await goiAPI('suaKhach', { adminToken: mkAdmin, sdt: sdtCu, ten, sdtMoi });
+    toast(kq.msg || (kq.ok ? 'Đã sửa khách.' : 'Không sửa được.'), kq.ok ? 'ok' : 'bad');
+    if (!kq.ok) return;
+
+    dongFormSua();
+    chuoiCache.users = chuoiCache.tx = chuoiCache.voucher = chuoiCache.pending = '';
+    dsKhach.forEach((x) => { if (x.sdt === sdtCu) { x.sdt = sdtMoi; x.ten = ten; } });
+    dsGiaoDich.forEach((t) => {
+      if (String(t[0] == null ? '' : t[0]).replace(/\D/g, '') === sdtCu) {
+        t[0] = sdtMoi;
+        if (t[1] !== undefined) t[1] = ten;
+      }
+    });
+    dsVoucher.forEach((v) => {
+      if (String(v.sdt == null ? '' : v.sdt).replace(/\D/g, '') === sdtCu) {
+        v.sdt = sdtMoi;
+        if (v.ten !== undefined) v.ten = ten;
+      }
+    });
+    khachDangXem = sdtMoi;
+    veKhach();
+    veVoucherAdmin();
+    await taiUsers();
+    await taiGiaoDich();
+    if (tabHienTai === 'thanhvien') await taiVouchers();
+    if (dsKhach.some((x) => x.sdt === sdtMoi)) moKhach(sdtMoi);
+  } catch (err) {
+    toast(err.message, 'bad');
+  } finally {
+    nut.disabled = false;
+    nut.textContent = 'Lưu';
+  }
+}
+
+/* ---------- ẩn / hiện top tháng ---------- */
+function veTop5() {
+  $('tk-top').classList.toggle('hidden', anTop5);
+  $('btn-an-top5').textContent = anTop5 ? 'Hiện top' : 'Ẩn top';
+}
+
+function veNutTopKhach() {
+  const b = $('btn-top-khach');
+  b.textContent = topKhachBat ? 'Đang hiện · bấm để ẩn' : 'Đang ẩn · bấm để hiện';
+  b.classList.toggle('dang-an', !topKhachBat);
+}
+
+async function taiTopKhachState() {
+  try {
+    const kq = await goiAPI('getTopThang');
+    if (!kq.ok) return;
+    topKhachBat = kq.bat !== false;
+    veNutTopKhach();
+  } catch (err) { /* mất mạng: giữ trạng thái cũ */ }
 }
 
 function veKhach() {
@@ -2101,7 +2234,7 @@ function veKhach() {
           </td>
           <td class="sdt">${esc(dinhDangSDT(k.sdt))}</td>
           <td class="num">${esc(k.diem)}</td>
-          <td class="row-act"><button type="button" class="row-xoa" data-xoa="${esc(k.sdt)}" title="Xoá khách này">Xoá</button></td>
+          <td class="row-act"><button type="button" class="row-sua" data-sua="${esc(k.sdt)}" title="Sửa tên / SĐT">Sửa</button><button type="button" class="row-xoa" data-xoa="${esc(k.sdt)}" title="Xoá khách này">Xoá</button></td>
         </tr>`;
     }).join('');
   }
@@ -2151,6 +2284,13 @@ async function xoaKhachAdmin(sdt) {
 }
 
 $('users-body').addEventListener('click', (ev) => {
+  const nutSua = ev.target.closest('[data-sua]');
+  if (nutSua) {
+    ev.stopPropagation();
+    moKhach(nutSua.dataset.sua);
+    moFormSua();
+    return;
+  }
   const nutXoa = ev.target.closest('[data-xoa]');
   if (nutXoa) {
     ev.stopPropagation();
@@ -2160,10 +2300,34 @@ $('users-body').addEventListener('click', (ev) => {
   const tr = ev.target.closest('tr[data-sdt]');
   if (tr) moKhach(tr.dataset.sdt);
 });
+$('khm-sua').addEventListener('click', moFormSua);
+$('khm-edit-huy').addEventListener('click', dongFormSua);
+$('khm-edit-luu').addEventListener('click', luuSuaKhach);
 $('khm-xoa').addEventListener('click', () => {
   if (khachDangXem) xoaKhachAdmin(khachDangXem);
 });
 $('khm-dong').addEventListener('click', dongKhach);
+$('btn-an-top5').addEventListener('click', () => {
+  anTop5 = !anTop5;
+  localStorage.setItem(KEY_AN_TOP5, anTop5 ? '1' : '0');
+  veTop5();
+});
+$('btn-top-khach').addEventListener('click', async () => {
+  const nut = $('btn-top-khach');
+  nut.disabled = true;
+  try {
+    const kq = await goiAPI('luuTopThang', { adminToken: mkAdmin, bat: !topKhachBat });
+    toast(kq.msg || (kq.ok ? 'Đã lưu.' : 'Không lưu được.'), kq.ok ? 'ok' : 'bad');
+    if (kq.ok) {
+      topKhachBat = kq.bat !== false;
+      veNutTopKhach();
+    }
+  } catch (err) {
+    toast(err.message, 'bad');
+  } finally {
+    nut.disabled = false;
+  }
+});
 $('kh-modal').addEventListener('click', (ev) => {
   if (ev.target === $('kh-modal')) dongKhach();
 });
@@ -2345,6 +2509,7 @@ async function taiTheoNhuCau(dayDu) {
       await taiGiaoDich();
       await taiUsers();
       if (udDoi && dsKhach.length) veKhach();
+      await taiTopKhachState();
     } else if (tabHienTai === 'thanhvien') {
       await taiUsers();
       await taiVouchers();

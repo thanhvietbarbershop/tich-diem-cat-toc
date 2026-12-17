@@ -113,6 +113,8 @@ function doPost(e) {
       case 'dungVoucher':     kq = dungVoucher_(body); break;   // chỉ admin
       case 'huyVoucher':      kq = huyVoucher_(body); break;    // chỉ admin
       case 'xoaKhach':        kq = xoaKhach_(body); break;      // chỉ admin — xoá hẳn 1 khách
+      case 'suaKhach':        kq = suaKhach_(body); break;      // chỉ admin — sửa tên / SĐT
+      case 'luuTopThang':     kq = luuTopThang_(body); break;   // chỉ admin — bật/tắt top tháng trên trang khách
       case 'getSaoLuu':       kq = getSaoLuu_(body); break;     // chỉ admin
       case 'saoLuuNgay':      kq = saoLuuNgay_(body); break;    // chỉ admin
       default:                kq = { ok: false, msg: 'Action không hợp lệ: ' + action };
@@ -784,6 +786,8 @@ function luuTuDong_(body) {
    ========================================================= */
 function getTopThang_() {
   const thang = homNay_().slice(0, 7);
+  const bat = String(docCauHinh_().top_thang_bat || '1') !== '0';
+  if (!bat) return { ok: true, bat: false, thang: thang, tong_luot: 0, ds: [] };
   const tx = docBang_(TAB_TX).filter(function (r) {
     return ngayCuaO_(r.ngay).slice(0, 7) === thang;
   });
@@ -814,7 +818,22 @@ function getTopThang_() {
       return { hang: i + 1, ten: x.ten || 'Khách', sdt_an: cheSDT(x.sdt), luot: x.luot };
     });
 
-  return { ok: true, thang: thang, tong_luot: tx.length, ds: ds };
+  return { ok: true, bat: bat, thang: thang, tong_luot: tx.length, ds: ds };
+}
+
+// Chỉ admin: bật/tắt hiển thị bảng Top tháng trên trang khách
+function luuTopThang_(body) {
+  const kiemTra = kiemTraAdmin_(body);
+  if (kiemTra) return kiemTra;
+  const bat = body.bat ? '1' : '0';
+  datCauHinh_('top_thang_bat', bat);
+  return {
+    ok: true,
+    bat: bat === '1',
+    msg: bat === '1'
+      ? 'Đã bật hiển thị Top tháng trên trang khách.'
+      : 'Đã ẩn Top tháng trên trang khách.',
+  };
 }
 
 /* =========================================================
@@ -1238,6 +1257,77 @@ function xoaKhach_(body) {
     data: soLuong,
     msg: 'Đã xoá ' + String(u.ten || 'khách') + ' · ' + soLuong.transactions + ' lần cắt, '
       + soLuong.vouchers + ' voucher, ' + soLuong.pending + ' yêu cầu chờ.',
+  };
+}
+
+/* =========================================================
+   9c. SỬA KHÁCH — đổi tên và/hoặc SĐT
+   SĐT đổi thì cập nhật luôn pending + transactions + vouchers
+   + doi_thuong để lịch sử/voucher không mồ côi.
+   body = { adminToken, sdt, ten, sdtMoi }
+   ========================================================= */
+function suaDongKhach_(name, sdtCu, sdtMoi, tenMoi) {
+  const sh = sheet_(name);
+  const rows = docBang_(name);
+  const colSdt = cot_(name, 'sdt');
+  const colTen = cot_(name, 'ten');
+  let daSua = 0;
+
+  rows.forEach(function (r) {
+    if (sdtCuaO_(r.sdt) !== sdtCu) return;
+    if (sdtMoi !== sdtCu && colSdt) {
+      // Ô SĐT phải đặt văn bản trước khi ghi, nếu không Sheets ăn mất số 0 đầu
+      sh.getRange(r._row, colSdt).setNumberFormat('@').setValue(sdtMoi);
+    }
+    if (colTen && String(r.ten || '') !== tenMoi) {
+      sh.getRange(r._row, colTen).setValue(tenMoi);
+    }
+    daSua++;
+  });
+  return daSua;
+}
+
+function suaKhach_(body) {
+  const kiemTra = kiemTraAdmin_(body);
+  if (kiemTra) return kiemTra;
+
+  const sdtCu = String(body.sdt || '').replace(/\D/g, '');
+  if (!/^0\d{9}$/.test(sdtCu)) return { ok: false, msg: 'Số điện thoại cũ không hợp lệ.' };
+
+  const u = docBang_(TAB_USERS).filter(function (r) { return sdtCuaO_(r.sdt) === sdtCu; })[0];
+  if (!u) return { ok: false, msg: 'Không tìm thấy khách với SĐT này.' };
+
+  const tenMoi = String(body.ten === undefined || body.ten === null ? u.ten : body.ten).trim();
+  if (!tenMoi) return { ok: false, msg: 'Tên khách không được để trống.' };
+  if (tenMoi.length > 60) return { ok: false, msg: 'Tên khách quá dài (tối đa 60 ký tự).' };
+
+  const sdtMoi = body.sdtMoi === undefined || body.sdtMoi === null
+    ? sdtCu
+    : String(body.sdtMoi).replace(/\D/g, '');
+  if (!/^0\d{9}$/.test(sdtMoi)) return { ok: false, msg: 'Số điện thoại mới không hợp lệ (10 số, bắt đầu bằng 0).' };
+
+  if (sdtMoi !== sdtCu) {
+    const trung = docBang_(TAB_USERS).some(function (r) { return sdtCuaO_(r.sdt) === sdtMoi; });
+    if (trung) return { ok: false, msg: 'SĐT ' + sdtMoi + ' đã thuộc khách khác.' };
+  }
+
+  if (tenMoi === String(u.ten || '').trim() && sdtMoi === sdtCu) {
+    return { ok: false, msg: 'Không có gì thay đổi.' };
+  }
+
+  const soDong = {
+    users: suaDongKhach_(TAB_USERS, sdtCu, sdtMoi, tenMoi),
+    pending: suaDongKhach_(TAB_PENDING, sdtCu, sdtMoi, tenMoi),
+    transactions: suaDongKhach_(TAB_TX, sdtCu, sdtMoi, tenMoi),
+    vouchers: suaDongKhach_(TAB_VOUCHER, sdtCu, sdtMoi, tenMoi),
+    doi_thuong: suaDongKhach_(TAB_DOI, sdtCu, sdtMoi, tenMoi),
+  };
+
+  return {
+    ok: true,
+    data: { sdt: sdtMoi, ten: tenMoi, soDong: soDong },
+    msg: 'Đã sửa khách: ' + tenMoi + ' · ' + sdtMoi
+      + ' (' + soDong.transactions + ' lần cắt, ' + soDong.vouchers + ' voucher).',
   };
 }
 

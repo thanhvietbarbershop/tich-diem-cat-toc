@@ -52,7 +52,7 @@ Không `npm install`, không bước build. Mở file là chạy.
 
 | Trang | Ai dùng | Việc |
 |---|---|---|
-| `admin.html` | chủ tiệm | 7 tab: **Hôm nay** (QR + duyệt pending + tự động xác nhận), **Thông báo**, **Ưu đãi**, **Khách** (điểm, lịch sử từng khách, thống kê tháng, chăm sóc khách, nút **Xoá** từng khách — xoá cả điểm/lịch sử/voucher/ưu đãi, vĩnh viễn), **Thành viên** (quét QR / tìm mã / SĐT, tặng voucher, danh sách voucher: dùng / huỷ), **Sao lưu** (trạng thái + sao lưu ngay) |
+| `admin.html` | chủ tiệm | 7 tab: **Hôm nay** (QR + duyệt pending + tự động xác nhận), **Thông báo**, **Ưu đãi**, **Khách** (điểm, lịch sử từng khách, thống kê tháng, chăm sóc khách, nút **Sửa** tên/SĐT, nút **Xoá** từng khách — xoá cả điểm/lịch sử/voucher/ưu đãi, vĩnh viễn; nút ẩn/hiện Top 5 trong admin và bật/tắt bảng Top tháng trên trang khách), **Thành viên** (quét QR / tìm mã / SĐT, tặng voucher, danh sách voucher: dùng / huỷ), **Sao lưu** (trạng thái + sao lưu ngay) |
 | `index.html` | khách (mở từ mã QR) | Nhập SĐT + Họ tên + Ngày sinh → xác nhận lại thông tin → xin 1 điểm; nhớ SĐT lần sau điền sẵn; top người cắt nhiều nhất tháng |
 | `lichsu.html` | khách | Nhập SĐT hoặc mở bằng `?ma=TVXXXXXX` / `?sdt=...` → xem tổng điểm, lịch tháng, từng lần cắt, **thẻ thành viên + QR**, **voucher** |
 
@@ -318,6 +318,8 @@ Khoá đang dùng: `thong_bao_bat`, `thong_bao_noi_dung`, `uu_dai_bat`, `uu_dai_
 | `dungVoucher` | `adminToken, ma` | admin | `{ok, msg}` |
 | `huyVoucher` | `adminToken, ma` | admin | `{ok, msg}` |
 | `xoaKhach` | `adminToken, sdt` | admin | `{ok, data:{users,pending,transactions,vouchers,doi_thuong}, msg}` — xoá **vĩnh viễn** khách khỏi cả 5 tab, không hoàn lại |
+| `suaKhach` | `adminToken, sdt, ten, sdtMoi` | admin | `{ok, data:{sdt,ten,soDong:{users,pending,transactions,vouchers,doi_thuong}}, msg}` — đổi tên và/hoặc SĐT; SĐT mới không được trùng khách khác; cập nhật luôn lịch sử + voucher + ưu đãi |
+| `luuTopThang` | `adminToken, bat` | admin | `{ok, bat, msg}` — bật/tắt bảng Top tháng trên trang khách (lưu `cau_hinh.top_thang_bat`) |
 | `getSaoLuu` | `adminToken` | admin | `{ok, data:{so_ban,lan_cuoi,ten_file,co_trigger,danh_sach:[{ten,ngay,gio,size}]}}` |
 | `saoLuuNgay` | `adminToken` | admin | `{ok, data:{...như getSaoLuu}, msg}` |
 | `getThongBao` | — | công khai | `{ok, bat, noi_dung}` |
@@ -330,7 +332,7 @@ Khoá đang dùng: `thong_bao_bat`, `thong_bao_noi_dung`, `uu_dai_bat`, `uu_dai_
 | `tuChoiDoi` | `adminToken, id` | admin | `{ok, msg}` |
 | `getTuDong` | `adminToken` | admin | `{ok, bat}` |
 | `luuTuDong` | `adminToken, bat` | admin | `{ok, bat, msg}` |
-| `getTopThang` | — | công khai | `{ok, thang:'yyyy-MM', tong_luot, ds:[{hang,ten,sdt_an,luot}]}` — top 10 khách cắt nhiều nhất tháng; `sdt_an` che dạng `09xxxxxxxx` (giữ 2 số đầu), **không trả SĐT thật, không trả ngày sinh** |
+| `getTopThang` | — | công khai | `{ok, bat, thang:'yyyy-MM', tong_luot, ds:[{hang,ten,sdt_an,luot}]}` — top 10 khách cắt nhiều nhất tháng; `sdt_an` che dạng `09xxxxxxxx` (giữ 2 số đầu), **không trả SĐT thật, không trả ngày sinh**; `bat:false` + `ds:[]` khi admin đã tắt hiển thị |
 
 `getUsers` và `getTransactions` trả **mảng các mảng** đúng như tài liệu — `admin.html` đọc theo chỉ số (`getUsers`: `[0]` sdt, `[1]` ten, `[2]` diem_tong, `[3]` ngay_dang_ky, `[4]` ngay_sinh, `[5]` ma_kh).
 

@@ -1280,7 +1280,7 @@ function gioNgan(s) {
 async function taiTopThang() {
   try {
     const kq = await goiAPI('getTopThang');
-    if (!kq.ok || !kq.ds || !kq.ds.length) {
+    if (!kq.ok || kq.bat === false || !kq.ds || !kq.ds.length) {
       $('top-card').classList.add('hidden');
       return;
     }
