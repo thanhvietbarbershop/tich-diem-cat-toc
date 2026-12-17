@@ -297,6 +297,7 @@ Khoá đang dùng: `thong_bao_bat`, `thong_bao_noi_dung`, `uu_dai_bat`, `uu_dai_
 - File sao lưu nằm cùng thư mục Drive với Sheet gốc, tên `SAO_LUU_TichDiem_yyyy-MM-dd_HHmmss`, giữ 30 bản gần nhất — bản cũ hơn tự xoá.
 - Trigger `saoLuuTuDong` chạy mỗi ngày lúc 2h sáng giờ VN, do `caiTriggerSaoLuu_()` trong `setupSheets()` tạo (xoá trigger cũ trước khi tạo bản mới).
 - Admin xem trạng thái + bấm **Sao lưu ngay** ở tab **Sao lưu**.
+- Xuất `.xlsx` về máy Windows: action `xuatXlsx` trả file Excel dạng base64; script `D:\backupdulieuthanhvietbarbershop\backup-xlsx.ps1` gọi action này rồi ghi ra `ThanhVietBarbershop_yyyy-MM-dd.xlsx` (giữ 60 ngày, log `backup-log.txt`). Task Scheduler `ThanhVietBarbershop_BackupXLSX` chạy 02:00 mỗi ngày (cài bằng `cai-task.ps1`). Cần deploy `apps-script.gs` bản có `xuatXlsx` thì script mới chạy được.
 
 ---
 
@@ -322,6 +323,7 @@ Khoá đang dùng: `thong_bao_bat`, `thong_bao_noi_dung`, `uu_dai_bat`, `uu_dai_
 | `luuTopThang` | `adminToken, bat` | admin | `{ok, bat, msg}` — bật/tắt bảng Top tháng trên trang khách (lưu `cau_hinh.top_thang_bat`) |
 | `getSaoLuu` | `adminToken` | admin | `{ok, data:{so_ban,lan_cuoi,ten_file,co_trigger,danh_sach:[{ten,ngay,gio,size}]}}` |
 | `saoLuuNgay` | `adminToken` | admin | `{ok, data:{...như getSaoLuu}, msg}` |
+| `xuatXlsx` | `adminToken` | admin | `{ok, ten, bytes, b64}` — toàn bộ Sheet dạng file Excel `.xlsx` mã hoá base64 (cho script `backup-xlsx.ps1` trên Windows tải về) |
 | `getThongBao` | — | công khai | `{ok, bat, noi_dung}` |
 | `luuThongBao` | `adminToken, bat, noi_dung` | admin | `{ok, msg}` |
 | `getUuDai` | `sdt?` | công khai | `{ok, bat, tu, den, dang_ap_dung, ds:[{moc,ten}]}`; có `sdt` thì kèm `cua_toi:{sdt,ten,diem_tong,diem_uu_dai,da_doi}` |

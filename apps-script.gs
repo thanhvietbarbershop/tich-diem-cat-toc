@@ -117,6 +117,7 @@ function doPost(e) {
       case 'luuTopThang':     kq = luuTopThang_(body); break;   // chỉ admin — bật/tắt top tháng trên trang khách
       case 'getSaoLuu':       kq = getSaoLuu_(body); break;     // chỉ admin
       case 'saoLuuNgay':      kq = saoLuuNgay_(body); break;    // chỉ admin
+      case 'xuatXlsx':        kq = xuatXlsx_(body); break;      // chỉ admin - trả file .xlsx base64 về máy
       default:                kq = { ok: false, msg: 'Action không hợp lệ: ' + action };
     }
     return traVe_(kq);
@@ -1446,5 +1447,28 @@ function saoLuuNgay_(body) {
     return { ok: true, msg: kq.msg, data: _trangThaiSaoLuu_() };
   } catch (err) {
     return { ok: false, msg: 'Sao lưu lỗi: ' + err.message + '. Kiểm tra quyền Drive của tài khoản chạy script.' };
+  }
+}
+
+/* =========================================================
+   10b. XUẤT FILE .XLSX VỀ MÁY (chỉ admin)
+   Trả toàn bộ Sheet (cả 7 tab) thành file Excel .xlsx, mã hoá
+   base64 để script PowerShell trên Windows tải thẳng về ổ đĩa.
+   ========================================================= */
+function xuatXlsx_(body) {
+  const kiemTra = kiemTraAdmin_(body);
+  if (kiemTra) return kiemTra;
+  try {
+    const MIME_XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+    const blob = DriveApp.getFileById(SHEET_ID).getAs(MIME_XLSX);
+    const bytes = blob.getBytes();
+    return {
+      ok: true,
+      ten: 'ThanhVietBarbershop_' + homNay_() + '.xlsx',
+      bytes: bytes.length,
+      b64: Utilities.base64Encode(bytes),
+    };
+  } catch (err) {
+    return { ok: false, msg: 'Không xuất được .xlsx: ' + err.message };
   }
 }
