@@ -1458,17 +1458,82 @@ function saoLuuNgay_(body) {
 function xuatXlsx_(body) {
   const kiemTra = kiemTraAdmin_(body);
   if (kiemTra) return kiemTra;
+  const MIME_XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+  const loi = [];
+  // Sheet không convert trực tiếp bằng DriveApp.getAs() — xuất qua export endpoint.
+  function hopLe_(bytes) {
+    return bytes && bytes.length > 4 && bytes[0] === 0x50 && bytes[1] === 0x4B; // "PK" — zip container của .xlsx
+  }
+  const fetchers = [
+    {
+      ten: 'Drive API v3 export',
+      url: 'https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(SHEET_ID) +
+           '/export?mimeType=' + encodeURIComponent(MIME_XLSX),
+    },
+    {
+      ten: 'docs export',
+      url: 'https://docs.google.com/spreadsheets/d/' + encodeURIComponent(SHEET_ID) + '/export?format=xlsx',
+    },
+  ];
+  for (let i = 0; i < fetchers.length; i++) {
+    try {
+      const res = UrlFetchApp.fetch(fetchers[i].url, {
+        method: 'get',
+        headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() },
+        muteHttpExceptions: true,
+        followRedirects: true,
+      });
+      const code = res.getResponseCode();
+      const bytes = res.getContent();
+      if (code === 200 && hopLe_(bytes)) {
+        return {
+          ok: true,
+          ten: 'ThanhVietBarbershop_' + homNay_() + '.xlsx',
+          bytes: bytes.length,
+          b64: Utilities.base64Encode(bytes),
+        };
+      }
+      loi.push(fetchers[i].ten + ' HTTP ' + code + ' len=' + bytes.length);
+    } catch (err) {
+      loi.push(fetchers[i].ten + ': ' + err.message);
+    }
+  }
+  // Sheet không convert trực tiếp bằng DriveApp.getAs() — xuất qua export endpoint.
   try {
-    const MIME_XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+    if (typeof Drive !== 'undefined' && Drive.Files && Drive.Files.export) {
+      const res = Drive.Files.export(SHEET_ID, MIME_XLSX, { alt: 'media' });
+      const blob = res.getBlob ? res.getBlob() : res;
+      const bytes = blob.getBytes();
+      if (hopLe_(bytes)) {
+        return {
+          ok: true,
+          ten: 'ThanhVietBarbershop_' + homNay_() + '.xlsx',
+          bytes: bytes.length,
+          b64: Utilities.base64Encode(bytes),
+        };
+      }
+      loi.push('Drive.Files.export len=' + bytes.length);
+    } else {
+      loi.push('Drive.Files.export chưa bật dịch vụ Drive');
+    }
+  } catch (err2) {
+    loi.push('Drive.Files.export: ' + err2.message);
+  }
+  try {
     const blob = DriveApp.getFileById(SHEET_ID).getAs(MIME_XLSX);
     const bytes = blob.getBytes();
-    return {
-      ok: true,
-      ten: 'ThanhVietBarbershop_' + homNay_() + '.xlsx',
-      bytes: bytes.length,
-      b64: Utilities.base64Encode(bytes),
-    };
-  } catch (err) {
-    return { ok: false, msg: 'Không xuất được .xlsx: ' + err.message };
+    if (hopLe_(bytes)) {
+      return {
+        ok: true,
+        ten: 'ThanhVietBarbershop_' + homNay_() + '.xlsx',
+        bytes: bytes.length,
+        b64: Utilities.base64Encode(bytes),
+      };
+    }
+    loi.push('getAs len=' + bytes.length);
+  } catch (err3) {
+    loi.push('getAs: ' + err3.message);
   }
+  return { ok: false, msg: 'Không xuất được .xlsx: ' + loi.join(' | ') };
 }
+
